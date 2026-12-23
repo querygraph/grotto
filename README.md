@@ -28,11 +28,18 @@ If you keep answers from the prover, put `grotto_prover::fingerprint()` in their
 
 The prover is for x86-64 Linux, and Docker runs it elsewhere. That was tried on Linux and on an Intel Mac, not on Apple chips or Windows.
 
+## editors
+
+`editors/core` is a VS Code extension without its language: links above functions, the results view, cancelling, results that go stale, and approving rules. Rox and Vox each add a short adapter. It names no language and no tool, and a test checks that. `editors/core/test/toy` is the smallest whole adapter.
+
+[COMMON.md](COMMON.md) says what Rox and Vox have in common, how an adapter is made, and how rules that a person approved travel with a project.
+
 ## Test
 
 ```
 cargo test --workspace
 cargo test --workspace -- --ignored    # needs Docker, with the prover already in it
+cd editors && npm ci && npx tsc && node --test core/test/*.test.ts    # Node 22.18 or later
 ```
 
 Apache-2.0.
