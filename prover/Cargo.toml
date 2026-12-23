@@ -8,5 +8,5 @@ description = "Gets Rattle's prover and runs it in Docker, for rat and Rox."
 publish = false
 
 [dependencies]
-serde_json = { version = "1", features = ["preserve_order"] }
+serde_json = "1"
 sha2 = "0.10"
