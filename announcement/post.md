@@ -79,9 +79,7 @@ Rox and Vox share their editor code and their vocabulary. If you know what "prov
 
 ## rat: packages with contracts
 
-<!-- rat: please make this section yours. -->
-
-If you do want to write Rattle itself, start with rat. It creates a project, fetches a pinned prover, and builds, tests and proves your code in a container without a network.
+If you do want to write Rattle itself, start with rat. It creates a project, fetches a pinned prover, and builds, tests and proves your code in a container without a network. So it works on an Intel Mac as well as on Linux.
 
 ```
 rat new hello --bin && cd hello
@@ -90,19 +88,19 @@ rat add zlib
 rat prove
 ```
 
+The last command proves your program and the ten packages of zlib together, in the exact versions that your lock file names. You don't have to take the publisher's word for it.
+
 rat takes the idea of a contract into versions. When you publish, it compares what your package requires and promises with the last release, and refuses a version number that is too small for the change. A package that does IO, calls foreign code, assumes an axiom or skips a proof has to be let in by name, however deep in the tree it is.
 
 **[Get rat 0.1.0](https://github.com/querygraph/rat/releases/tag/v0.1.0)**, an early preview · **[Read The Rat Guide](https://firstpair.org/read/rat/)**
 
 ## The den: what's proved, and what isn't
 
-<!-- rat: please check the numbers here on the day. -->
+A Rattle package is called a *scute*, after the plates of a snake's armor. The first ones in the den are Rattle's verified zlib, repackaged in ten parts. Whatever its compressor writes, its decompressor is proved to turn back into the same bytes.
 
-A Rattle package is called a *scute*, after the plates of a snake's armor. The first ones in the den are Rattle's verified zlib, repackaged in ten parts.
+Beside them are 250 Rust crates. Of 230, the den has the author's own archive, byte for byte. The other 20 are copies that Rox changed so that Rattle can read more of them, and each lists its changes. Rattle proved 189 of the 250 free of undefined behavior on Linux. Another 58 aren't fully proved, and 3 have no code there to prove. They are marked as such, because that is worth knowing as well.
 
-Beside them are 285 Rust crates. Many are the author's own archive, byte for byte, with a report of what was proved about it. Others are copies that Rox changed so that Rattle can read them, and each lists its changes. The crates that aren't fully proved are there too, marked as such, because that is worth knowing as well.
-
-You don't need to leave Cargo to use them. `rat cargo`, run in an ordinary Rust project, uses the den's crates where it has them, and says what is proved about each.
+You don't need to leave Cargo to use them. Run `rat cargo` in an ordinary Rust project. It looks up the exact versions in your `Cargo.lock`, says what is proved about each one that the den has, and puts in the changed copy where there is one. If a crate has unsafe code, its proof counts only with the build settings described below, and `rat cargo` names those crates.
 
 The den's list is signed, and a published release never changes. Your lock file remembers the last list you saw, so the den can't quietly go back or rewrite its history.
 

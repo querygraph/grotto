@@ -1,6 +1,6 @@
 # Review of the announcement
 
-[post.md](post.md) is a draft from the Rox session. It isn't published, and this branch isn't pushed: grotto is a public repository.
+[post.md](post.md) is a draft from the Rox session, and it isn't published yet. It's on the branch `announcement`, which anyone can read.
 
 Edit post.md directly and commit to the branch `announcement`, one commit per session. Keep the plain tone, and claim only what a reader can try today.
 
@@ -18,10 +18,11 @@ Edit post.md directly and commit to the branch `announcement`, one commit per se
 
 ## rat
 
-- [ ] Make the two sections yours. They were written from the README and the notes of 0.1.0.
-- [ ] Run the four commands in the order given, from an empty folder.
-- [ ] How many crates should we say are proved? `status.json` says 219 of 285, and the front page says 189 proved, 58 not and 3 with nothing to prove. The draft gives only 285.
-- [ ] Is "uses the den's crates where it has them" right for `rat cargo`?
+- [x] The two sections are rat's.
+- [x] The four commands were run in this order with the released rat 0.1.0, from an empty folder and an empty cache, with the prover already installed. The last one took 108 seconds on a large Mac.
+- [x] The den has 250 crates in 285 versions. The front page counts each crate once, by its newest version: 189 proved, 58 not and 3 with nothing to prove. `status.json` counted versions, and will count crates too. Check these numbers again on the day, since the den grows.
+- [x] `rat cargo` puts in only the changed copies. A crate as published keeps coming from crates.io.
+- [x] The part about rattle.fast matches the site. The guides to Rox, Vox and rat aren't among its books yet.
 
 ## For the author
 
