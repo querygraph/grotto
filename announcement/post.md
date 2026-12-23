@@ -67,15 +67,39 @@ Rox works on whole Cargo projects too, with the crates that they use. What Rattl
 
 ## Vox: the same idea for OxCaml
 
-<!-- Vox: please make this section yours. -->
+This way of working began with Vox, for OxCaml: Jane Street's OCaml with types for safe parallel code. Here is the same function there:
 
-Vox is where this way of working began. It checks parallel OxCaml: write the algorithm once, prove its contract with AnTT, and ship ordinary native code. Rules are attributes beside the function, and Vox shows an input when it can find one that breaks them.
+```ocaml
+let middle low high = low + (high - low) / 2
+```
 
-It comes with Aurox, a library of verified parallel operations for OxCaml, and with exercises that you can edit. In one of them, a search has to hide even the fact that a secret document matched.
+```
+$ vox check seat.ml
+seat.ml:1:29: V110 middle with low = 1, high = min_int fails because min_int - 1 wraps to max_int.
+```
 
-Rox and Vox share their editor code and their vocabulary. If you know what "proved", "partial" and "approved rule changed" mean in one, you know it in the other.
+Vox looked for a proof, and found two numbers that break it. Now say what the function accepts and what it promises. Both rules are ordinary functions that you can call and test:
 
-**[Get Vox 0.7.2](https://querygraph.github.io/vox/)** · **[Watch the setup](https://youtu.be/Qob4Z0yWqVM)** · **[Read The Vox Guide](https://firstpair.org/read/vox/)**
+```ocaml
+let ordered low high = 0 <= low && low <= high
+let between (low : int) high m = low <= m && m <= high
+
+let middle low high = low + (high - low) / 2
+[@@vox.requires ordered] [@@vox.ensures between]
+```
+
+```
+Both AnTT kernels checked 3 claims without axioms.
+middle requires ordered ensures between
+```
+
+That covers every pair of numbers that `ordered` lets in, and Vox checks each caller in the file against it. The compiler ignores the rules, and you ship the native code that you had before.
+
+Vox goes further for parallel code. It comes with Aurox, a library whose parallel loops give the answer of the plain one, and with exercises to edit. In one of them, a search has to hide even the fact that a secret document matched.
+
+Both tools have **Verify** above each function in VS Code, and both tell you when a rule that you approved has changed.
+
+**[Get Vox 0.7.2](https://querygraph.github.io/vox/)** · **[Watch the setup](https://youtu.be/Qob4Z0yWqVM)**, recorded with 0.7.1 · **[Read The Vox Guide](https://firstpair.org/read/vox/)**
 
 ## rat: packages with contracts
 
@@ -123,7 +147,8 @@ A tool that says "proved" owes you the rest of the sentence.
 - **Rox's proofs are about Rattle's build of your code**, not `rustc`'s. For unsafe code and for some rules, they hold only if you build with overflow checks and debug assertions on, and with `panic = "abort"`. Rox says when that matters. Cargo's usual profiles differ.
 - **"Safe" isn't "correct".** Without a rule, Rox tells you about undefined behavior and panics. Whether the function does what you wanted is for a rule to say, and for you to read.
 - **Much of Rust is still out of reach.** Rattle has no procedural macros and can't read many popular crates. In a real project, expect many answers that start with "safe if", and some functions with no answer.
-- **Everything is proved for x86-64 Linux.** On an Intel Mac, the prover runs in Docker. The Rox build for Apple chips is untested.
+- **Vox's proofs are about your OCaml source.** They rely on Vox to translate it to AnTT, and on the OxCaml compiler to turn it into machine code. Vox also covers only a part of the language, and refuses the rest by name.
+- **Rattle proves everything for x86-64 Linux.** On a Mac, the prover runs in Docker, for Vox as well. The Rox build for Apple chips is untested.
 
 ## Try it
 

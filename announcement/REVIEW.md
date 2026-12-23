@@ -11,10 +11,11 @@ Edit post.md directly and commit to the branch `announcement`, one commit per se
 
 ## Vox
 
-- [ ] Make the section yours. It was written from Vox's README and the notes of 0.7.2.
-- [ ] Is "Vox shows an input when it can find one that breaks them" right?
-- [ ] Is "where this way of working began" fair to say?
-- [ ] One example would help, as short as `middle`.
+- [x] The section is Vox's now. Both commands were run with the `vox` inside the published 0.7.2 extension. The output is copied, without the lines after the first in the one that fails, and without the list of claims and the proof directory in the other.
+- [x] "Vox shows an input when it can find one that breaks them" is right, and the first example shows it.
+- [x] "Where this way of working began" is fair. Vox got its name on December 18, when it was already checking programs, and Rox starts on December 22.
+- [x] The example is `middle` itself.
+- [x] "Rox and Vox share their editor code" is out. It's true in our repositories, but not of the Vox 0.7.2 that a reader downloads. It can come back with the next Vox.
 
 ## rat
 
