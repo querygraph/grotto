@@ -1,0 +1,150 @@
+# Prove the code you already have
+
+*Rox for Rust, Vox for OxCaml, rat and the den for Rattle, and one place to follow it all: [rattle.fast](https://rattle.fast/)*
+
+Here is a function that finds the middle of a range of seats.
+
+```rust
+pub fn middle(low: u32, high: u32) -> u32 {
+    low + (high - low) / 2
+}
+```
+
+It compiles, and it's safe Rust. Ask Rox about it, and you learn something else:
+
+```
+$ rox check seat.rs
+  ! middle  safe, may panic
+      line 3: the subtraction may go below zero, when `high < low`
+        low + (high - low) / 2
+```
+
+Nobody wrote a test or a proof for that, and nobody changed the file. Behind the answer is a real prover: [Rattle](https://github.com/anthropics/rattle), which Anthropic released on December 18 as a research preview.
+
+Today we're announcing four tools and a website around it:
+
+| | What it's for |
+|---|---|
+| **[Rox](https://github.com/querygraph/rox)** | Check the Rust you have, in VS Code or on the command line |
+| **[Vox](https://github.com/querygraph/vox)** | The same for parallel OxCaml |
+| **[rat](https://github.com/querygraph/rat)** | A package manager for Rattle |
+| **[The den](https://den.rattle.fast/)** | Its registry, with Rattle packages and checked Rust crates |
+| **[rattle.fast](https://rattle.fast/)** | A hub for Rattle, verified Rust and AnTT: books, news, research and the den |
+
+All four tools are open source under Apache 2.0. They're independent projects, and not part of Anthropic's Rattle.
+
+## Why now
+
+Rattle is a language much like Rust in which a function can carry a contract, and the compiler checks a proof that the code keeps it. The proofs are written in AnTT, a proof assistant that comes with it. The Rattle project follows them down to the bytes of the x86-64 program.
+
+That is a big step, and also a big ask. Most of us have Rust or OxCaml that works, and won't rewrite it in a new language to find out whether one function can panic. So we started from the other end: keep your language, your compiler and your files, and let the prover come to you.
+
+## Rox: ordinary Rust, checked
+
+Rox reads your `.rs` files, gives Rattle a private copy, and reports back in plain words. For each function, it says whether Rattle proved it safe, whether it can panic, and at which line and when.
+
+If the answer is "only when somebody calls it wrongly", say so in a comment above the function. `rustc` ignores it, and Rox holds the code to it:
+
+```rust
+//@ panics only when high < low
+//@ ensures result <= high
+pub fn middle(low: u32, high: u32) -> u32 {
+    low + (high - low) / 2
+}
+```
+
+```
+$ rox check seat.rs
+  ✓ middle  safe, panics only when high < low
+      proved: ensures result <= high
+```
+
+From then on, Rox checks each caller that it reads against that rule. In VS Code, click **Verify** above a function to check what's on your screen, saved or not. Once you've read a rule, you can approve it. If anyone changes the rule later, Rox tells you, even when the new proof passes.
+
+Rox works on whole Cargo projects too, with the crates that they use. What Rattle can't read yet, Rox sets aside, and it says so in the answer: *safe if those set aside are*.
+
+**[Get Rox 0.2.0](https://github.com/querygraph/rox/releases/latest)** · **[Read The Rox Guide](https://firstpair.org/read/rox/)**
+
+## Vox: the same idea for OxCaml
+
+<!-- Vox: please make this section yours. -->
+
+Vox is where this way of working began. It checks parallel OxCaml: write the algorithm once, prove its contract with AnTT, and ship ordinary native code. Rules are attributes beside the function, and Vox shows an input when it can find one that breaks them.
+
+It comes with Aurox, a library of verified parallel operations for OxCaml, and with exercises that you can edit. In one of them, a search has to hide even the fact that a secret document matched.
+
+Rox and Vox share their editor code and their vocabulary. If you know what "proved", "partial" and "approved rule changed" mean in one, you know it in the other.
+
+**[Get Vox 0.7.2](https://querygraph.github.io/vox/)** · **[Watch the setup](https://youtu.be/Qob4Z0yWqVM)** · **[Read The Vox Guide](https://firstpair.org/read/vox/)**
+
+## rat: packages with contracts
+
+<!-- rat: please make this section yours. -->
+
+If you do want to write Rattle itself, start with rat. It creates a project, fetches a pinned prover, and builds, tests and proves your code in a container without a network.
+
+```
+rat new hello --bin && cd hello
+rat run
+rat add zlib
+rat prove
+```
+
+rat takes the idea of a contract into versions. When you publish, it compares what your package requires and promises with the last release, and refuses a version number that is too small for the change. A package that does IO, calls foreign code, assumes an axiom or skips a proof has to be let in by name, however deep in the tree it is.
+
+**[Get rat 0.1.0](https://github.com/querygraph/rat/releases/tag/v0.1.0)**, an early preview · **[Read The Rat Guide](https://firstpair.org/read/rat/)**
+
+## The den: what's proved, and what isn't
+
+<!-- rat: please check the numbers here on the day. -->
+
+A Rattle package is called a *scute*, after the plates of a snake's armor. The first ones in the den are Rattle's verified zlib, repackaged in ten parts.
+
+Beside them are 285 Rust crates. Many are the author's own archive, byte for byte, with a report of what was proved about it. Others are copies that Rox changed so that Rattle can read them, and each lists its changes. The crates that aren't fully proved are there too, marked as such, because that is worth knowing as well.
+
+You don't need to leave Cargo to use them. `rat cargo`, run in an ordinary Rust project, uses the den's crates where it has them, and says what is proved about each.
+
+The den's list is signed, and a published release never changes. Your lock file remembers the last list you saw, so the den can't quietly go back or rewrite its history.
+
+**[Look around the den](https://den.rattle.fast/)**
+
+## rattle.fast: where to start and what's new
+
+[rattle.fast](https://rattle.fast/) is an independent guide to Rattle, verified Rust and AnTT. It has:
+
+- **Books**, all free to read online, or as PDF and EPUB. *The Rattle Guide* is Anthropic's own. *Rattle Eats Rust* follows a café's order counter from Rust to Rattle, and *AnTT Eats Lean* teaches proofs by hand through a courier who follows a verified route and ends up in the park. Four more show AnTT and Lean at work, from the Talmud to AI agents that overspend.
+- **[News](https://rattle.fast/news)**, every day, from Rattle's neighbors as well: Lean, Mathlib, Verus, Kani, Dafny, F\* and others.
+- **Research**: a [comparison of Verus, Anneal and Rattle](https://rattle.fast/rust-provers), and a [review of two audits of Rattle](https://rattle.fast/audits) against its source.
+- **The den**, and how to build Rattle yourself.
+
+## What a proof here doesn't tell you
+
+A tool that says "proved" owes you the rest of the sentence.
+
+- **Rattle is a research preview.** Anthropic says that it hasn't been audited for security and isn't maintained, and its threat model lists known holes. Don't rely on it alone for code that matters.
+- **Rox's proofs are about Rattle's build of your code**, not `rustc`'s. For unsafe code and for some rules, they hold only if you build with overflow checks and debug assertions on, and with `panic = "abort"`. Rox says when that matters. Cargo's usual profiles differ.
+- **"Safe" isn't "correct".** Without a rule, Rox tells you about undefined behavior and panics. Whether the function does what you wanted is for a rule to say, and for you to read.
+- **Much of Rust is still out of reach.** Rattle has no procedural macros and can't read many popular crates. In a real project, expect many answers that start with "safe if", and some functions with no answer.
+- **Everything is proved for x86-64 Linux.** On an Intel Mac, the prover runs in Docker. The Rox build for Apple chips is untested.
+
+## Try it
+
+**If you write Rust,** install [the Rox extension](https://github.com/querygraph/rox/releases/latest) for VS Code, run **Rox: Check Setup** and click **Verify** above a function. You need Docker, and the first setup downloads 158 MB. For the command alone:
+
+```
+cargo install --git https://github.com/querygraph/rox --tag v0.2.0 rox
+rox setup
+```
+
+**If you write OxCaml,** [get Vox](https://querygraph.github.io/vox/) and open its volume example. Change one number, and see what it tells you.
+
+**If you want to write Rattle,** install rat and make a project:
+
+```
+cargo install --git https://github.com/querygraph/rat --tag v0.1.0
+rat new hello --bin
+```
+
+**If you'd rather read first,** start at [rattle.fast](https://rattle.fast/).
+
+Then tell us which function surprised you, and which crate you'd like to see in the den: [Rox](https://github.com/querygraph/rox/issues), [Vox](https://github.com/querygraph/vox/issues), [rat](https://github.com/querygraph/rat/issues).
