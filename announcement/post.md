@@ -148,7 +148,7 @@ A tool that says "proved" owes you the rest of the sentence.
 - **"Safe" isn't "correct".** Without a rule, Rox tells you about undefined behavior and panics. Whether the function does what you wanted is for a rule to say, and for you to read.
 - **Much of Rust is still out of reach.** Rattle has no procedural macros and can't read many popular crates. In a real project, expect many answers that start with "safe if", and some functions with no answer.
 - **Vox's proofs are about your OCaml source.** They rely on Vox to translate it to AnTT, and on the OxCaml compiler to turn it into machine code. Vox also covers only a part of the language, and refuses the rest by name.
-- **Rattle proves everything for x86-64 Linux.** On a Mac, the prover runs in Docker, for Vox as well. The Rox build for Apple chips is untested.
+- **Rattle proves everything for x86-64 Linux.** On a Mac, the prover runs in Docker, for Vox as well. Rox and rat haven't been tried on Apple chips yet.
 
 ## Try it
 
