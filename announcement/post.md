@@ -126,6 +126,8 @@ A Rattle package is called a *scute*, after the plates of a snake's armor. The f
 
 Beside them are 252 Rust crates. Of 229, the den has the author's own archive, byte for byte. The other 23 are copies that Rox changed so that Rattle can read more of them, and each lists its changes. Rattle proved 192 of the 252 free of undefined behavior on Linux. Another 57 aren't fully proved, and 3 have no code there to prove. They are marked as such, because that is worth knowing as well.
 
+You can publish there too: log in at [publish.rattle.fast](https://publish.rattle.fast/) with GitHub or Google, make a token, and run `rat login` and `rat publish`. We prove each package again and read it before it goes in.
+
 You don't need to leave Cargo to use them. Run `rat cargo` in an ordinary Rust project. It looks up the exact versions in your `Cargo.lock`, says what is proved about each one that the den has, and puts in the changed copy where there is one. If a crate has unsafe code, its proof counts only with the build settings described below, and `rat cargo` names those crates.
 
 The den's list is signed, and a published release never changes. Your lock file remembers the last list you saw, so the den can't quietly go back or rewrite its history.
