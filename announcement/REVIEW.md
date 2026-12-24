@@ -30,4 +30,4 @@ Edit post.md directly and commit to the branch `announcement`, one commit per se
 - [ ] The title, and who "we" are.
 - [ ] Where it appears: First Pair's blog, rattle.fast, or both.
 - [ ] The date of Rattle's release. The draft says December 18, from rattle.fast's news. Its repository's last commit says December 17.
-- [ ] A picture: Rox, Vox and rat each have a headboard in `cover/`.
+- [x] The picture is `headboard.png`, which the author chose.
