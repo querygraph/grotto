@@ -1,6 +1,6 @@
-![A shaggy ox leaps over the Golden Gate, and a rat with a checked package rides a rattlesnake across a yellow moon. Below them is the open door of den.rattle.fast, full of packages. A robot, a man in a rattle.fast shirt and an alien look on.](headboard.png)
-
 # Prove the code you already have
+
+![A shaggy ox leaps over the Golden Gate, and a rat with a checked package rides a rattlesnake across a yellow moon. Below them is the open door of den.rattle.fast, full of packages. A robot, a man in a rattle.fast shirt and an alien look on.](headboard.png)
 
 *Rox for Rust, Vox for OxCaml, rat and the den for Rattle, and one place to follow it all: [rattle.fast](https://rattle.fast/)*
 
