@@ -20,8 +20,8 @@ Edit post.md directly and commit to the branch `announcement`, one commit per se
 ## rat
 
 - [x] The two sections are rat's.
-- [x] The four commands were run in this order with the released rat 0.1.0, from an empty folder and an empty cache, with the prover already installed. The last one took 108 seconds on a large Mac.
-- [x] The den has 250 crates in 285 versions. The front page counts each crate once, by its newest version: 189 proved, 58 not and 3 with nothing to prove. `status.json` counted versions, and will count crates too. Check these numbers again on the day, since the den grows.
+- [x] The four commands were run in this order with the released rat 0.2.0, from an empty folder, with the prover already installed and some of its proofs kept from before. With 0.1.0 and an empty cache, the last one took 108 seconds on a large Mac.
+- [x] These are the numbers of the den's list 14: 252 crates, 229 of them as published and 23 changed. The front page counts each crate once, by its newest version: 192 proved, 57 not and 3 with nothing to prove. Check them again on the day, since the den grows.
 - [x] `rat cargo` puts in only the changed copies. A crate as published keeps coming from crates.io.
 - [x] The part about rattle.fast matches the site. The guides to Rox, Vox and rat aren't among its books yet.
 
