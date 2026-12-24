@@ -21,7 +21,7 @@ $ rox check seat.rs
         low + (high - low) / 2
 ```
 
-Nobody wrote a test or a proof for that, and nobody changed the file. Behind the answer is a real prover: [Rattle](https://github.com/anthropics/rattle), which Anthropic released on December 18 as a research preview.
+Nobody wrote a test or a proof for that, and nobody changed the file. Behind the answer is a real prover: [Rattle](https://github.com/anthropics/rattle), which Anthropic released on December 17 as a research preview.
 
 Today we're announcing four tools and a website around it:
 

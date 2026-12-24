@@ -29,5 +29,5 @@ Edit post.md directly and commit to the branch `announcement`, one commit per se
 
 - [ ] The title, and who "we" are.
 - [ ] Where it appears: First Pair's blog, rattle.fast, or both.
-- [ ] The date of Rattle's release. The draft says December 18, from rattle.fast's news. Its repository's last commit says December 17.
+- [x] Rattle's release was on December 17: its repository was made and pushed then, and the press and rattle.fast's news name that day. The news page itself is from the 18th.
 - [x] The picture is `headboard.png`, which the author chose.
