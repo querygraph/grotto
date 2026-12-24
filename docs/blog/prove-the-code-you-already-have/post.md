@@ -2,7 +2,7 @@
 
 ![A shaggy ox leaps over the Golden Gate, and a rat with a checked package rides a rattlesnake across a yellow moon. Below them is the open door of den.rattle.fast, full of packages. A robot, a man in a rattle.fast shirt and an alien look on.](headboard.png)
 
-*Rox for Rust, Vox for OxCaml, rat and the den for Rattle, and one place to follow it all: [rattle.fast](https://rattle.fast/)*
+Rox for Rust, Vox for OxCaml, rat and the den for Rattle, and one place to follow it all: [rattle.fast](https://rattle.fast/)
 
 Here is a function that finds the middle of a range of seats.
 
@@ -27,11 +27,11 @@ Today we're announcing four tools and a website around it:
 
 | | What it's for |
 |---|---|
-| **[Rox](https://github.com/querygraph/rox)** | Check the Rust you have, in VS Code or on the command line |
-| **[Vox](https://github.com/querygraph/vox)** | The same for parallel OxCaml |
-| **[rat](https://github.com/querygraph/rat)** | A package manager for Rattle |
-| **[The den](https://den.rattle.fast/)** | Its registry, with Rattle packages and checked Rust crates |
-| **[rattle.fast](https://rattle.fast/)** | A hub for Rattle, verified Rust and AnTT: books, news, research and the den |
+| [Rox](https://github.com/querygraph/rox) | Check the Rust you have, in VS Code or on the command line |
+| [Vox](https://github.com/querygraph/vox) | The same for parallel OxCaml |
+| [rat](https://github.com/querygraph/rat) | A package manager for Rattle |
+| [The den](https://den.rattle.fast/) | Its registry, with Rattle packages and checked Rust crates |
+| [rattle.fast](https://rattle.fast/) | A hub for Rattle, verified Rust and AnTT: books, news, research and the den |
 
 All four tools are open source under Apache 2.0. They're independent projects, and not part of Anthropic's Rattle.
 
@@ -65,7 +65,7 @@ From then on, Rox checks each caller that it reads against that rule. In VS Code
 
 Rox works on whole Cargo projects too, with the crates that they use. What Rattle can't read yet, Rox sets aside, and it says so in the answer: *safe if those set aside are*.
 
-**[Get Rox 0.2.0](https://github.com/querygraph/rox/releases/latest)** · **[Read The Rox Guide](https://firstpair.org/read/rox/)**
+[Get Rox 0.2.0](https://github.com/querygraph/rox/releases/latest) · [Read The Rox Guide](https://firstpair.org/read/rox/)
 
 ## Vox: the same idea for OxCaml
 
@@ -101,7 +101,7 @@ Vox goes further for parallel code. It comes with Aurox, a library whose paralle
 
 Both tools have **Verify** above each function in VS Code, and both tell you when a rule that you approved has changed.
 
-**[Get Vox 0.7.2](https://querygraph.github.io/vox/)** · **[Watch the setup](https://youtu.be/Qob4Z0yWqVM)**, recorded with 0.7.1 · **[Read The Vox Guide](https://firstpair.org/read/vox/)**
+[Get Vox 0.7.2](https://querygraph.github.io/vox/) · [Watch the setup](https://youtu.be/Qob4Z0yWqVM), recorded with 0.7.1 · [Read The Vox Guide](https://firstpair.org/read/vox/)
 
 ## rat: packages with contracts
 
@@ -118,7 +118,7 @@ The last command proves your program and the ten packages of zlib together, in t
 
 rat takes the idea of a contract into versions. When you publish, it compares what your package requires and promises with the last release, and refuses a version number that is too small for the change. A package that does IO, calls foreign code, assumes an axiom or skips a proof has to be let in by name, however deep in the tree it is.
 
-**[Get rat 0.2.0](https://github.com/querygraph/rat/releases/tag/v0.2.0)**, an early preview · **[Read The Rat Guide](https://firstpair.org/read/rat/)**
+[Get rat 0.2.0](https://github.com/querygraph/rat/releases/tag/v0.2.0), an early preview · [Read The Rat Guide](https://firstpair.org/read/rat/)
 
 ## The den: what's proved, and what isn't
 
@@ -132,14 +132,14 @@ You don't need to leave Cargo to use them. Run `rat cargo` in an ordinary Rust p
 
 The den's list is signed, and a published release never changes. Your lock file remembers the last list you saw, so the den can't quietly go back or rewrite its history.
 
-**[Look around the den](https://den.rattle.fast/)**
+[Look around the den](https://den.rattle.fast/)
 
 ## rattle.fast: where to start and what's new
 
 [rattle.fast](https://rattle.fast/) is an independent guide to Rattle, verified Rust and AnTT. It has:
 
 - **Books**, all free to read online, or as PDF and EPUB. *The Rattle Guide* is Anthropic's own. *Rattle Eats Rust* follows a café's order counter from Rust to Rattle, and *AnTT Eats Lean* teaches proofs by hand through a courier who follows a verified route and ends up in the park. Four more show AnTT and Lean at work, from the Talmud to AI agents that overspend.
-- **[News](https://rattle.fast/news)**, every day, from Rattle's neighbors as well: Lean, Mathlib, Verus, Kani, Dafny, F\* and others.
+- [News](https://rattle.fast/news), every day, from Rattle's neighbors as well: Lean, Mathlib, Verus, Kani, Dafny, F-star and others.
 - **Research**: a [comparison of Verus, Anneal and Rattle](https://rattle.fast/rust-provers), and a [review of two audits of Rattle](https://rattle.fast/audits) against its source.
 - **The den**, and how to build Rattle yourself.
 
