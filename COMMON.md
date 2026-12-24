@@ -24,6 +24,7 @@ It began in the Rox repository. It was written on 2026-12-22 from Rox's code and
 | **Requires** | `[@@vox.requires valid]` | `//@ panics only when high < low`, or `//@ requires i < v.len()` on an `unsafe fn` | A condition on the caller. See the difference below. |
 | **Ensures** | `[@@vox.ensures correct]` | `//@ ensures result <= 100` | True of each result that is returned |
 | **Invariant** | `[@@vox.invariant counted]` | `//@ invariant low <= high` | True each time the loop's condition is tested |
+| **One rule helps another** | A property may use the ones above it in the file. If one fails, the whole check is refused. | `//@ ensures` of a function helps wherever it's called, in any order in the file. If it fails, Rox withdraws it and checks the callers again without it. | A checker may use what it has proved, and never what failed. Whatever rests on a failed rule isn't shown as proved. |
 | **Ending** | AnTT checks that the generated definitions end. Callbacks and tasks are assumed to. | Only on request, with `--ends` | Say so whenever a claim leaves it out |
 | **Approval** | A SHA-256 of the typed rule and every definition it uses | A SHA-256 of the signature, the rules and the fields of each struct that they lead to | A digest of all that a person must read. The editor keeps it outside the project, and can export it. |
 | **Who relies on a rule** | From V67, the direct and indirect callers of a changed rule | A caller is checked against its callee's rule, but isn't listed | Name them when a rule changes |
