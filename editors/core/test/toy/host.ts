@@ -43,6 +43,10 @@ export async function run() {
   assert.equal(await title('first'), '$(verified-filled) Toy: yes', 'a write of the same text dropped the verdict')
   await fs.writeFile(file, doc.getText() + 'fourth = yes\n')
   await until(async () => /Verify first/.test(await title('first')), 'a stale verdict stayed')
+  // VS Code reads a file again when the system reports the change, and on a busy machine that report can come after any wait
+  // that a test can afford, or not at all. The steps below need the new text in the editor, so the test has VS Code read it.
+  await vscode.window.showTextDocument(doc)
+  await execute('workbench.action.files.revert')
   await until(() => doc.getText().includes('fourth'), 'the editor did not read the file again')
 
   await check('second')
