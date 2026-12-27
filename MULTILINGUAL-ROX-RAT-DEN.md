@@ -1,6 +1,6 @@
 # One editor, one rat, one den, several languages
 
-**Status: a design.** Nothing here is built unless it says so. It was written on 2026-12-26 by the session that works on Rox, from the code as it was that day. The session that works on Vox and the one that keeps rat and the den corrected it the same day, and what the page says about Vox, rat and the den comes from them. Where something isn't settled, the page says so. The decisions at the end are Alexy's, and so is the yes to anything that changes rat or the den, or that gets published.
+**Status: a design.** Nothing here is built unless it says so. It was written on 2026-12-26 by the session that works on Rox, from the code as it was that day. The session that works on Vox and the one that keeps rat and the den corrected it the same day, and what the page says about Vox, rat and the den comes from them. Where something isn't settled, the page says so. Alexy took the decisions at the end on that day too. The yes to anything that changes rat or the den, or that gets published, stays Alexy's.
 
 rat and the den hold two languages now, Rattle and Blood. This page says how the editor can follow: one VS Code extension for Rust, OxCaml and Blood, with rat and the den in it. It also says what it takes for the den to hold OCaml packages that opam installs, and how much of what Rox does for Rust Blood can have.
 
@@ -78,14 +78,14 @@ Rox and Vox each keep a copy of the core today. This turns that around for the o
 
 ### What speaks against it, and the answer
 
-- **Size.** Rox's VSIX is 2 MB. Vox's is about 45 MB from 0.8.0, because it works with no network once it's installed: 32 MB is the image of AnTT and 12 MB is `vox`. Rox and Vox agree on this: the one extension has the programs in it and not the image. **Check Setup** fetches the image by its pinned hash, after a question, as Rox gets Rattle's prover. Vox's own download stays for whoever has no network. The one download is then about 15 MB larger than Rox's.
+- **Size.** Rox's VSIX is 2 MB. Vox's is about 45 MB from 0.8.0, because it works with no network once it's installed: 32 MB is the image of AnTT and 12 MB is `vox`. Rox and Vox proposed the programs without the image, which **Check Setup** would fetch. Alexy decided for everything in the download: the programs and the image, about 49 MB. OxCaml then works with no network once it's installed, and Vox's own extension isn't needed beside it. There is one image, for Linux on x64. On an Apple chip it runs under emulation, and nobody has tried Vox 0.8.0 there. Rattle's prover, 158 MB, is still fetched at **Check Setup**, after a question.
 - **One release for all.** A tool that isn't ready keeps its old pin. Nobody waits for anybody, and no tool's own release waits for the one extension.
 - **One adapter breaks.** Each is installed apart. One that fails to start says so in its own output, and the others work. A test starts the extension with an adapter that throws.
 - **A platform without a program.** Rox and Vox have programs for macOS on both chips and for Linux on x64. Anywhere else a tool says so, and the rest works.
-- **Approvals don't move by themselves.** VS Code keeps them for one extension, by its id, and the editor trusts no other. The core can export them and can't take them in. Under a new id everybody starts with none. If the one extension keeps Rox's id, only those who come from Vox's do. So the core gets a way to take approvals from an exported file. It is the fourth change below.
+- **Approvals don't move by themselves.** VS Code keeps them for one extension, by its id, and the editor trusts no other. The core can export them and can't take them in. Under a new id everybody starts with none. The one extension keeps Rox's id, so only those who come from Vox's do. So the core gets a way to take approvals from an exported file. It is the fourth change below.
 - **A tool's own extension beside the one.** Both would give the same commands and the same view, so only one can serve a tool. The one extension says so when it starts, and names what to remove.
 - **Blood moves fast and isn't ours.** Box knows the versions of Blood that it was tried with. With another it gives `unknown` and says why. It never guesses at a changed output.
-- **Whose name is on it.** See the decisions.
+- **Whose name is on it.** Rox's. See the decisions.
 
 Two other ways were looked at:
 
@@ -237,7 +237,7 @@ rat's keeper agrees with these words, as a proposal, so that the den's pages and
 
 ### What Box leaves to Anomaly
 
-Highlighting, and the language server. Whether the extension should start `blood lsp` is in the decisions, because that is editing and not verifying, and it is Anomaly's ground.
+Highlighting, and the language server. The extension doesn't start `blood lsp` in its first version, because that is editing and not verifying, and it is Anomaly's ground.
 
 ## OCaml: voxies in the den
 
@@ -316,7 +316,7 @@ rat's keeper wanted these settled before the den takes the first OCaml package. 
 
 ### Whole or in part
 
-A scute on den.rattle.fast has to be proved whole. A crate may be proved in part, and its page says function by function what is open. *Proposed by Vox and Rox:* a module on this shelf as a crate, in part, with the open functions listed. Proof that grows function by function is what the den is for. A package that was written for Vox, such as Aurox, can still be held to more. Alexy decides.
+A scute on den.rattle.fast has to be proved whole. A crate may be proved in part, and its page says function by function what is open. *Proposed by Vox and Rox:* a module on this shelf as a crate, in part, with the open functions listed. Proof that grows function by function is what the den is for. A package that was written for Vox, such as Aurox, can still be held to more. Alexy decided so.
 
 ### `vox` and Aurox through opam
 
@@ -355,7 +355,7 @@ Alexy decided the last two of these on 2026-12-26.
 
 - **Commands and files keep plain words.** A word such as drop also means something else to a programmer. The prefix names the shelf, and the record names the prover.
 - **A voxie is wider than a roxie:** it is any module that Vox verified, changed or not.
-- **A voxie's page says what is open.** Whether a module that is verified only in part is a voxie too isn't decided. It goes with "Whole or in part".
+- **A voxie's page says what is open.** A module that is verified only in part is a voxie too. Its page and rat always say how many of its functions are verified and which are open, so the word never stands alone as a claim.
 
 ## What it takes
 
@@ -364,8 +364,8 @@ Each step ends with something that works. Everything in rat and the den is a pro
 | Step | What | Who |
 |---|---|---|
 | 1. Data first | Rox writes `verdicts-1` and tests it against the shared cases. That part was done on the day of this page, as `rox verdicts`. The second document, about the run, gets a format. A crate in grotto reads and writes these, for Rox, rat and Box. rat's `--json` answers get a format name. | Rox, Vox, rat |
-| 2. One extension | The four changes to the core. Rox keeps the core by hash, as Vox does, which is done too. `editors/vscode` with its pins and a small test for each tool. Until it is released, both extensions stay as they are, and none of their releases waits for it. | Rox, with Vox |
-| 3. Box | The words for what Box asks, in COMMON.md. The program, its adapter and an example. The den's present checker and its test packages are the start. BLean is the large Blood program to try it on, if whoever works on it agrees. Then Box's report for the den. | To be named, with rat |
+| 2. One extension | The four changes to the core. Rox keeps the core by hash, as Vox does, which is done too. `editors/vscode` with its pins and a small test for each tool. Until it is released, both extensions stay as they are, and none of their releases waits for it. When it is released with OxCaml in it, Vox's own extension ends. | Rox, with Vox |
+| 3. Box | The words for what Box asks, in COMMON.md. The program, its adapter and an example, beside Rox in its repository. The den's present checker and its test packages are the start. BLean is the large Blood program to try it on, if whoever works on it agrees. Then Box's report for the den. | Rox, with rat |
 | 4. The den in the editor | `editors/rat`: the view first. Then the commands, and those that write last, when rat has a dry run. | Rox, with rat |
 | 5. The OCaml shelf | First a shelf of its own in rat's code, with Blood moved onto it and `rat den check --base` passing as before. Then opam's versions, the intake and `rat opam`. Vox's report from a container. Then the packages, in the order above. | rat, Vox |
 | 6. Thinner adapters | The function list and the rules as data. An adapter for Rattle over rat. | all |
@@ -390,15 +390,21 @@ And from COMMON.md: the seven promises hold in every language. Above all, "not p
 
 ## What is agreed, and what isn't
 
-- **Rox and Vox agree on:** one extension that is built from pins, with each adapter beside its tool; the image of AnTT fetched at **Check Setup** in the one extension; the four changes to the core; `verdicts-1` as the form that everything shares, with a second document about the run; OxCaml only on the OCaml shelf at first; a module there proved in part, as a crate; plain words in commands.
+- **Rox and Vox agree on:** one extension that is built from pins, with each adapter beside its tool; the image of AnTT in the one extension's download, which Alexy decided where the two had proposed to fetch it at **Check Setup**; the four changes to the core; `verdicts-1` as the form that everything shares, with a second document about the run; OxCaml only on the OCaml shelf at first; a module there proved in part, as a crate; plain words in commands.
 - **rat's keeper agrees with, as proposals:** the editor's rules for the den, the words for Blood, no `opam` file for a package that opam's repository has, and a shelf in rat's code before any OCaml.
-- **Not settled:** who builds Box, and what is marked "to be tried" above.
+- **Not settled:** what is marked "to be tried" above.
 
-## Decisions for Alexy
+## What Alexy decided
 
-1. **The extension's name and id.** It can stay Rox, as "Rox for Rust, OxCaml and Blood". Then whoever has Rox gets it as the next version and keeps their approvals, and whoever has Vox's moves theirs once. Or it gets a name for the family, such as Grotto, with Rox, Vox and Box as the names of the three tools in it. Then everybody moves their approvals once.
-2. **The two downloads of today.** Whether Rox's and Vox's own extensions go on beside the one, and for how long.
-3. **What is in the download.** Rox and Vox propose the programs, with the image of AnTT fetched at **Check Setup**.
-4. **Box.** Who builds it, and where it lives: a repository of its own, or beside Rox. Whether the extension starts `blood lsp`. Whether to tell Anomaly, and offer them the part that starts their language server.
-5. **Whole or in part** for a module on the OCaml shelf, and whether one that is verified only in part is a voxie too.
-6. **A yes for each change to rat and each new thing in the den,** as for Blood: the shelf in rat's code, the OCaml shelf, and then the first package.
+On 2026-12-26. rat's keeper confirms its part with Alexy before building it.
+
+1. **One extension, named Rox.** It keeps Rox's name and id, as "Rox for Rust, OxCaml and Blood". Whoever has Rox gets it as the next version and keeps their approvals. Whoever has Vox's extension moves theirs once.
+2. **It supersedes Vox's extension.** Vox's releases don't wait for it. When it is released with OxCaml in it, Vox's own extension ends.
+3. **Everything is in the download:** `rox`, `vox` and the image of AnTT, so that OxCaml works with no network.
+4. **Box** is built by the session that works on Rox, beside Rox in its repository, and rat's keeper reviews its report. The extension doesn't start `blood lsp` in its first version. Anomaly hears of Box when it works on a real package, in a note that Alexy sends.
+5. **A module on the OCaml shelf may be proved in part,** as a crate, and one that is proved only in part is a voxie too. Its page and rat always say how many of its functions are verified and which are open.
+6. **rat and the den:**
+   - A shelf as a thing of its own in rat's code, with Blood moved onto it: yes.
+   - The OCaml shelf: yes, all of it, in this order: opam's versions, the intake, `rat opam`, then serving.
+   - The first packages: yes to Aurox and to one small library, once the shelf works and their checks pass. rat's keeper asks Alexy once more, in words, before each is published, because publishing can't be taken back.
+   - What rat gives the editor: yes to each change under "What rat would have to give first", and to the functions of a release as `verdicts-1`. With a status of 2 for "no answer", `rat audit` and `rat cargo --check` still give 0 when every hash matches.
