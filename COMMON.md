@@ -45,6 +45,41 @@ Both editors show one of these five, with these icons.
 
 An approved rule that has changed (V306 in Vox) is not a sixth verdict. The proof passes and the reader has something to do. The verdict stays `proved`, but the title and the link above the function show a warning in its place, and there is a problem at the function. That holds for every function that a check covers, and also when an approved rule is deleted. If a proof passes but its rule couldn't be compared, the title says that instead. A failed proof keeps its own words.
 
+## Verdicts as data
+
+`vox verdicts` writes this from Vox 0.8.0 on. Rox doesn't write it yet.
+
+Both tools give their verdicts to other programs as `verdicts-1`:
+
+```json
+{
+  "format": "verdicts-1",
+  "tool": "vox",
+  "unit": "dials",
+  "functions": [
+    {
+      "file": "src/dial.ml", "function": "limit", "line": 3,
+      "verdict": "open",
+      "given": ["requires small"],
+      "asked": [{"text": "safe", "verdict": "proved"}, {"text": "ensures correct", "verdict": "open"}],
+      "why": [{"cause": "needs a proof", "message": "limit needs a proof of `out <= 100` on this path", "file": "src/dial.ml", "line": 5}]
+    }
+  ]
+}
+```
+
+- **Every function that the check was about is listed**, also when one problem stopped the check. A reader never has to work out what is missing.
+- `function` is the name that the function list uses. A file has it once. `file` is relative and uses `/`, as in a file of approved rules.
+- `verdict` is one of the five above. `given` lists what was taken for granted, such as a condition on the caller. Nobody proved it here.
+- `asked` lists what was to be proved, each with its own verdict. That is the function's rules, and also what the tool asks by itself, in words that never change: `safe` for both tools, and `never panics` and `ends` for Rox. It is empty only if nothing was asked. If a function fails and the tool can't say at which of these, they are `unknown`.
+- `why` says what stands in the way. It is empty for `proved`, and has at least one reason for every other verdict.
+- `cause` is the reason without the names in this code, so that the same reason reads the same everywhere. `message` is what the tool tells a person. The place can be in another function or file. If a tool ran out of time or memory, the cause says in which step, if that is known.
+- Two fields are only there if they say something. `unit` names what was checked, such as a crate and its version. `waitsFor`, in a reason, names another unit that has to have a verdict first.
+- Something is said once. The number of functions that wait for a cause isn't in the report, because it follows from it: count each function whose verdict is `unknown` once for each different cause.
+- It is no evidence. A report says what a tool found, and an editor still checks the tool's own report before it shows `proved`.
+
+`editors/core/test/cases/verdicts-1.json` has reports to accept, with those counts, and reports to refuse. `editors/core/test/verdicts-1.ts` reads one, so each tool can also test what it writes.
+
 ## Differences that should stay
 
 - **Rules are written differently.** Vox names a predicate that is ordinary OxCaml, so it can also be run and tested. Rox writes an expression in a comment, because Rust has no place for a clause that `rustc` accepts without a macro crate. Both read as code and neither needs AnTT.
@@ -114,6 +149,6 @@ A verdict goes when any file that it depends on has other bytes. VS Code's file 
 
 ## Exit status
 
-Both tools give 0 if everything is proved. They give 1 if there is an answer and it is anything else, which includes code that the tool can't read. They give 2 if there is no answer, because a tool is missing, failed or ran out of time. A run that someone stops gives neither 0 nor 1. With several failures, report the earliest in the project's order.
+Both tools give 0 if everything is proved. They give 1 if there is an answer and it is anything else, which includes code that the tool can't read, and a function in Rox that may panic. A helper in Vox that has no claim of its own is `partial` and doesn't count against 0, because nothing was asked about it. They give 2 if there is no answer, because a tool is missing, failed or ran out of time. A run that someone stops gives neither 0 nor 1. With several failures, report the earliest in the project's order.
 
 Both test how they compare approved rules against `editors/core/test/cases/approved-rules-1.json`.
