@@ -37,17 +37,19 @@ Both editors show one of these five, with these icons.
 
 | Verdict | Means | Vox | Rox |
 |---|---|---|---|
-| `proved` | The function meets its rule, or is safe and never panics if it has none | Verified | safe, never panics, or only when its rule says |
-| `partial` | Something was proved, but not all that a reader may expect | No direct claim | safe, may panic or may not end, or safe if the functions set aside are |
-| `refuted` | A concrete input breaks it | V110 | None yet. With `--examples`, Rox shows an input that panics, but a function that may panic breaks no claim, so it stays `partial`. |
+| `proved` | The function meets its rule, or is safe and never panics if it has none | Verified | safe, never panics, or only when its rule says. With `--ends`, it also ends. |
+| `partial` | Something was proved, but not all that a reader may expect | No direct claim | safe, but it may panic, or `--ends` was asked and it isn't proved to end, or it is safe only if the functions set aside are |
+| `refuted` | A concrete input breaks it | V110 | A call that Rox ran breaks an `ensures`, which takes `--examples`. Rox also shows an input that panics then, but a function that may panic breaks no claim, so it stays `partial`. |
 | `open` | Rox or Vox couldn't prove it. The code may still be right. | V302, V303, V402 | not proved safe, or a rule isn't proved |
 | `unknown` | There is no verdict, because the code is unsupported or a tool failed | V201, V202, V301, V304, V401, V501 | not confirmed |
+
+A tool says `refuted` only if three things hold. The input meets what the function requires. The result on that input was computed, by running the compiled code or by following the code exactly, with the overflow behaviour that the claim is about. And the input is in the report, so that a person can repeat it. An input that was only suggested, with no result computed, or one that can't be held against the `requires`, leaves the function `open`. Rox runs the compiled code: only a function without a `requires`, in a build with overflow checks, and a call that panics counts for nothing. Vox follows the code, and `vox diagnose --run` also runs it.
 
 An approved rule that has changed (V306 in Vox) is not a sixth verdict. The proof passes and the reader has something to do. The verdict stays `proved`, but the title and the link above the function show a warning in its place, and there is a problem at the function. That holds for every function that a check covers, and also when an approved rule is deleted. If a proof passes but its rule couldn't be compared, the title says that instead. A failed proof keeps its own words.
 
 ## Verdicts as data
 
-`vox verdicts` writes this from Vox 0.8.0 on. Rox doesn't write it yet.
+`vox verdicts` writes this from Vox 0.8.0 on, and `rox verdicts` from Rox 0.3.0 on.
 
 Both tools give their verdicts to other programs as `verdicts-1`:
 
@@ -68,10 +70,10 @@ Both tools give their verdicts to other programs as `verdicts-1`:
 }
 ```
 
-- **Every function that the check was about is listed**, also when one problem stopped the check. A reader never has to work out what is missing.
-- `function` is the name that the function list uses. A file has it once. `file` is relative and uses `/`, as in a file of approved rules.
+- **Every function that the check was about is listed**, also when one problem stopped the check. A reader never has to work out what is missing. If Rattle takes too long for a whole crate, `rox verdicts` still lists each function, without a verdict and with that cause, and ends with status 2.
+- `function` is the name that the function list uses. A file has it once. `file` is relative to the folder of what was checked and uses `/`, as in a file of approved rules. For a crate, that is the folder of its package, so a file of it is `src/lib.rs`.
 - `verdict` is one of the five above. `given` lists what was taken for granted, such as a condition on the caller. Nobody proved it here.
-- `asked` lists what was to be proved, each with its own verdict. That is the function's rules, and also what the tool asks by itself, in words that never change: `safe` for both tools, and `never panics` and `ends` for Rox. It is empty only if nothing was asked. If a function fails and the tool can't say at which of these, they are `unknown`.
+- `asked` lists what was to be proved, each with its own verdict. That is the function's rules, and also what the tool asks by itself, in words that never change: `safe` for both tools, and `never panics` and `ends` for Rox. It is empty only if nothing was asked. If a function fails and the tool can't say at which of these, they are `unknown`. If it can, as Rox can for a rule that a call breaks, that one is `refuted`.
 - `why` says what stands in the way. It is empty for `proved`, and has at least one reason for every other verdict.
 - `cause` is the reason without the names in this code, so that the same reason reads the same everywhere. `message` is what the tool tells a person. The place can be in another function or file. If a tool ran out of time or memory, the cause says in which step, if that is known.
 - Two fields are only there if they say something. `unit` names what was checked, such as a crate and its version. `waitsFor`, in a reason, names another unit that has to have a verdict first.
