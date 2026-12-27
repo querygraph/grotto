@@ -121,6 +121,9 @@ test('an exported file approves nothing by itself, and nothing that the code doe
   assert.deepEqual([met({digest: 'p'}, {digest: 'p'}), met({digest: 'x'}, {digest: 'p'}), met(undefined, {digest: 'p'}), met(null, {digest: 'p'})],
     ['same', 'changed', 'gone', 'uncompared'])
   assert.equal(met({digest: 'p'}, {digest: 'p'}, {}), 'kept')
+  // Nothing is known of a function that the check said nothing about, unless its rule was approved here.
+  assert.deepEqual([met(undefined, {digest: 'p'}, undefined, false), met(undefined, {digest: 'p'}, {elsewhere: true}, false), met(undefined, {digest: 'p'}, {}, false)],
+    ['unverified', 'unverified', 'kept'])
   // One that the code doesn't have is marked. A mark never counts as approved, also if the code gets that rule again.
   const kept = new Map<string, Approval | undefined>()
   const approvals = new Approvals({get: k => kept.get(k), update: (k, v) => kept.set(k, v)}, 't')

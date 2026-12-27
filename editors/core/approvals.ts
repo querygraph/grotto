@@ -86,12 +86,14 @@ export function imported(tool: string, text: string, file: string): Record<strin
 }
 
 /** How a rule from an exported file stands: against the rule that the code has now, and against what was approved in this editor. */
-export type Met = 'same' | 'changed' | 'gone' | 'uncompared' | 'kept'
+export type Met = 'same' | 'changed' | 'gone' | 'uncompared' | 'unverified' | 'kept'
 
 // Only 'same' can become an approval, and only when a person says yes to the rule as it is now. What was approved here is kept
-// as it is. A mark from an earlier file is no approval, so such a rule is compared again.
-export function met(rule: Pick<Rule, 'digest'> | null | undefined, from: Pick<Approval, 'digest'>, here?: Pick<Approval, 'elsewhere'>): Met {
+// as it is. A mark from an earlier file is no approval, so such a rule is compared again. `verified` is false for a function
+// that the source has and that the check said nothing about: nothing is known of its rule, so nothing is compared or marked.
+export function met(rule: Pick<Rule, 'digest'> | null | undefined, from: Pick<Approval, 'digest'>, here?: Pick<Approval, 'elsewhere'>, verified = true): Met {
   if (here && !here.elsewhere) return 'kept'
+  if (!verified) return 'unverified'
   if (rule === null) return 'uncompared'
   if (!rule) return 'gone'
   return rule.digest === from.digest ? 'same' : 'changed'

@@ -97,7 +97,7 @@ export async function run() {
   await fs.writeFile(target.fsPath, text)
   await check('first')
   await execute('toy.forgetRule')
-  assert.deepEqual(await execute('toy.importApprovals', target, []), {approved: [], changed: [], gone: ['second'], kept: [], uncompared: []})
+  assert.deepEqual(await execute('toy.importApprovals', target, []), {approved: [], changed: [], gone: ['second'], kept: [], uncompared: [], unverified: []})
   assert.equal((await check('first')).rule, 'new')
   // One that the code no longer has is marked, as it would be where it was approved.
   assert.equal((await check('second')).rule, 'removed')
@@ -165,6 +165,11 @@ export async function run() {
   const some = await execute('toy.verifyFile')
   assert.deepEqual([some.functions, some.title], [{one: 'proved', two: 'unknown'}, '$(question) Toy: c.toy · 1 of 2 proved'])
   assert.equal(await execute('toy.showFunction', 'two'), undefined)
+  // No rule of an exported file is passed over. One of a function that the check said nothing about is named as not verified yet,
+  // and one of a function that the source no longer has is gone, like one that the function no longer has.
+  const rules = ['one', 'two', 'zero'].map(name => ({file: 'c.toy', function: name, digest: 'd'}))
+  await fs.writeFile(target.fsPath, JSON.stringify({format: 'approved-rules-1', tool: 'toy', rules}))
+  assert.deepEqual(await execute('toy.importApprovals', target, []), {approved: [], changed: [], gone: ['one', 'zero'], kept: [], uncompared: [], unverified: ['two']})
 
   assert.equal((await execute('toy.checkSetup')).ready, true)
   const example = await execute('toy.openExample')

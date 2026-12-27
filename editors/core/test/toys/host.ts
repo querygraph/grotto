@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import * as vscode from 'vscode'
-import {tin, toy} from './extension.ts'
+import {out, tin, toy} from './extension.ts'
 
 const execute = (command: string, ...args: unknown[]): Thenable<any> => vscode.commands.executeCommand(command, ...args)
 
@@ -55,6 +55,24 @@ export async function run() {
   // What a tool has none of its own of is the extension's.
   assert.equal(tin.seen.context!.extension.id, 'test.toys')
   assert.ok(tin.seen.context!.globalState.keys())
+
+  // In the extension as people have it, whoever calls the import of approved rules can't name the rules to approve. The person is asked.
+  assert.equal(out.seen.context!.extensionMode, vscode.ExtensionMode.Production)
+  await fs.writeFile(path.join(folder, 'c.out'), 'first = yes ; big\n')
+  const c = await open('c.out')
+  const verify = () => execute('out.verifyFunction', c.uri, c.version, 'first')
+  assert.equal((await verify()).rule, 'new')
+  await execute('out.approveRule')
+  const target = vscode.Uri.file(path.join(folder, 'out-approvals.json'))
+  await execute('out.exportApprovals', target)
+  await execute('out.forgetRule')
+  assert.equal((await verify()).rule, 'new')
+  let ended = false
+  const taken = execute('out.importApprovals', target, ['first']).then((given: unknown) => { ended = true; return given })
+  // Nobody answers the question here. It is closed as soon as it is there.
+  await until(async () => { await execute('workbench.action.closeQuickOpen'); return ended }, 'the question about the rules to approve stayed open')
+  assert.equal(await taken, undefined, 'a caller approved a rule in the person\'s place')
+  assert.equal((await verify()).rule, 'new')
 
   // A setting of one tool is nothing to the other.
   const closed = [toy.seen.disposed, tin.seen.disposed]

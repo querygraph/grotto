@@ -392,19 +392,27 @@ export async function install<L extends FunctionList, R, F extends Found>(contex
   })
   // Takes approved rules of this file's functions from an exported file. That happens only when a person asks, and each rule is compared
   // with the code as it is. One that is the same is shown as the tool reads it now, and counts once the person says yes to it.
-  // One that isn't is marked: it shows as changed or gone, and can't count as approved. `yes` names those to approve without asking, for a test.
+  // One that isn't is marked: it shows as changed or gone, and can't count as approved. A rule of a function that this check said nothing
+  // about is named as not verified yet, so that nobody takes the import for whole.
+  // `yes` names the rules to approve without asking, and counts only in a test of the extension. In the extension that people have, the
+  // person chooses them, whoever calls this. Otherwise a project could call it, and approve its own rules.
   register('importApprovals', async (source?: vscode.Uri, yes?: string[]) => {
     const now = state
     if (!now || !isDone(now)) return void window.showInformationMessage('Verify the file first. Each approved rule is compared with the code as it is.')
+    if (context.extensionMode !== vscode.ExtensionMode.Test) yes = undefined
     const root = workspace.getWorkspaceFolder(vscode.Uri.file(now.file))?.uri || vscode.Uri.file(path.dirname(now.file))
     source ||= (await window.showOpenDialog({title: name + ' · Import approved rules', filters: {JSON: ['json']},
       defaultUri: vscode.Uri.joinPath(root, id + '-approvals.json')}))?.[0]
     if (!source || now !== state) return
     const file = path.relative(path.dirname(source.fsPath), now.file).split(path.sep).join('/')
     const from = imported(id, await fs.readFile(source.fsPath, 'utf8'), file)
-    const all = Object.keys(now.result.functions).filter(key => Object.hasOwn(from, key)).map(key => {
-      const current = adapter.rule?.(now.result, key)
-      return {key, current, how: met(current, from[key], approvals.get(now.file, key))}
+    const has = (key: string) => Object.hasOwn(now.result.functions, key), listed = new Set(now.items.map(item => item.id))
+    // Every rule that the file has for this source: first those of the functions in the result, in its order, and then the others.
+    // Of the others, a function that the source no longer has is gone, and one that it has wasn't verified.
+    const names = [...Object.keys(now.result.functions).filter(key => Object.hasOwn(from, key)), ...Object.keys(from).filter(key => !has(key))]
+    const all = names.map(key => {
+      const current = has(key) ? adapter.rule?.(now.result, key) : undefined
+      return {key, current, how: met(current, from[key], approvals.get(now.file, key), has(key) || !listed.has(key))}
     })
     const same = all.filter(each => each.how === 'same')
     yes ||= !same.length ? [] : (await window.showQuickPick(same.map(({key, current}) => ({label: key, detail: current!.title})), {canPickMany: true,
@@ -416,11 +424,13 @@ export async function install<L extends FunctionList, R, F extends Found>(contex
     }
     if (now === state) now.whole ? showFile(now, false) : show(now, false)
     const of = (how: Met) => all.filter(each => each.how === how).map(each => each.key)
-    const taken = {approved: of('same').filter(key => yes!.includes(key)), changed: of('changed'), gone: of('gone'), kept: of('kept'), uncompared: of('uncompared')}
+    const taken = {approved: of('same').filter(key => yes!.includes(key)), changed: of('changed'), gone: of('gone'), kept: of('kept'), uncompared: of('uncompared'),
+      unverified: of('unverified')}
     const said = [taken.approved.length + ' approved', ...([['changed', 'changed since'], ['gone', 'gone'], ['kept', 'kept as approved here'],
-      ['uncompared', 'not compared']] as const).filter(([part]) => taken[part].length).map(([part, words]) => taken[part].length + ' ' + words + ': ' + taken[part].join(', '))]
+      ['uncompared', 'not compared'], ['unverified', 'not verified yet']] as const).filter(([part]) => taken[part].length)
+      .map(([part, words]) => taken[part].length + ' ' + words + ': ' + taken[part].join(', '))]
     const message = name + ' · ' + (all.length ? said.join(' · ') : path.basename(source.fsPath) + ' has no rule for ' + path.basename(now.file))
-    if (taken.changed.length || taken.gone.length) window.showWarningMessage(message)
+    if (taken.changed.length || taken.gone.length || taken.unverified.length) window.showWarningMessage(message)
     else window.setStatusBarMessage(message, 5000)
     return taken
   })
