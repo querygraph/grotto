@@ -34,6 +34,8 @@ The prover is for x86-64 Linux, and Docker runs it elsewhere. That was tried on 
 
 [COMMON.md](COMMON.md) says what Rox and Vox have in common, how an adapter is made, and how rules that a person approved travel with a project.
 
+[MULTILINGUAL-ROX-RAT-DEN.md](MULTILINGUAL-ROX-RAT-DEN.md) is a design that isn't built yet: one extension for Rust, OxCaml and Blood, with rat and the den in it.
+
 ## Test
 
 ```
