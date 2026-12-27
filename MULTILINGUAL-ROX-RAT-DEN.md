@@ -1,6 +1,6 @@
 # One editor, one rat, one den, several languages
 
-**Status: a design.** Nothing here is built unless it says so. It was written on 2026-12-26 by the session that works on Rox, from the code as it was that day. The session that works on Vox and the one that keeps rat and the den corrected it the same day, and what the page says about Vox, rat and the den comes from them. Where something isn't settled, the page says so. Alexy took the decisions at the end on that day too. The yes to anything that changes rat or the den, or that gets published, stays Alexy's.
+**Status: a design.** Nothing here is built unless it says so. It was written on 2026-12-26 by the session that works on Rox, from the code as it was that day. The session that works on Vox and the one that keeps rat and the den corrected it the same day, and what the page says about Vox, rat and the den comes from them. Where something isn't settled, the page says so. Alexy took the decisions at the end on that day and the next. The yes to anything that changes rat or the den, or that gets published, stays Alexy's.
 
 rat and the den hold two languages now, Rattle and Blood. This page says how the editor can follow: one VS Code extension for Rust, OxCaml and Blood, with rat and the den in it. It also says what it takes for the den to hold OCaml packages that opam installs, and how much of what Rox does for Rust Blood can have.
 
@@ -396,7 +396,7 @@ And from COMMON.md: the seven promises hold in every language. Above all, "not p
 
 ## What Alexy decided
 
-On 2026-12-26. rat's keeper confirms its part with Alexy before building it.
+On 2026-12-26 and 27. rat's keeper confirms its part with Alexy before building it.
 
 1. **One extension, named Rox.** It keeps Rox's name and id, as "Rox for Rust, OxCaml and Blood". Whoever has Rox gets it as the next version and keeps their approvals. Whoever has Vox's extension moves theirs once.
 2. **It supersedes Vox's extension.** Vox's releases don't wait for it. When it is released with OxCaml in it, Vox's own extension ends.
