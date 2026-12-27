@@ -28,6 +28,27 @@ If you keep answers from the prover, put `grotto_prover::fingerprint()` in their
 
 The prover is for x86-64 Linux, and Docker runs it elsewhere. That was tried on Linux and on an Intel Mac, not on Apple chips or Windows.
 
+## verdicts
+
+The Rust crate `grotto-verdicts` reads and writes `verdicts-1`, the form in which a tool tells other programs its verdict on each function. [COMMON.md](COMMON.md#verdicts-as-data) describes the form. A report that contradicts itself is refused whole, both when it is read and before it is written. The same verdicts are always the same bytes.
+
+```toml
+[dependencies]
+grotto-verdicts = { git = "https://github.com/querygraph/grotto", rev = "COMMIT" }
+```
+
+```rust
+use grotto_verdicts::{By, Verdicts};
+
+let said = Verdicts::read(&text)?;
+// The functions without a verdict, counted by what stopped them.
+let waiting = said.waits(By::Cause);
+// A tool makes its own report, and writes it only if a reader would accept it.
+let mine = Verdicts::new("mine", "small 1.0.0", functions).checked()?.write();
+```
+
+`grotto_verdicts::rox_check::verdicts(&report, unit, folder)` gives what a report of `rox check --json` says, as `verdicts-1`. So whoever keeps such reports needs no conversion of their own. It was taken from Rox's code for `rox verdicts`, and a report from Rox's tests holds it to the same answers. `folder` is where the crate's root file is in its package, `src` for most: the report doesn't say that.
+
 ## editors
 
 `editors/core` is a VS Code extension without its language: links above functions, the results view, cancelling, results that go stale, and approving rules. Rox and Vox each add a short adapter. It names no language and no tool, and a test checks that. `editors/core/test/toy` is the smallest whole adapter.

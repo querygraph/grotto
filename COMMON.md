@@ -80,7 +80,7 @@ Both tools give their verdicts to other programs as `verdicts-1`:
 - Something is said once. The number of functions that wait for a cause isn't in the report, because it follows from it: count each function whose verdict is `unknown` once for each different cause.
 - It is no evidence. A report says what a tool found, and an editor still checks the tool's own report before it shows `proved`.
 
-`editors/core/test/cases/verdicts-1.json` has reports to accept, with those counts, and reports to refuse. `editors/core/test/verdicts-1.ts` reads one, so each tool can also test what it writes.
+`editors/core/test/cases/verdicts-1.json` has reports to accept, with those counts, and reports to refuse. `editors/core/test/verdicts-1.ts` reads one, so each tool can also test what it writes. For a program in Rust, the crate `grotto-verdicts` in `verdicts` reads and writes this form, and its tests hold it to the same cases.
 
 ## Differences that should stay
 
