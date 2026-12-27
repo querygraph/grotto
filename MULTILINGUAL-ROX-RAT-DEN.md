@@ -25,7 +25,7 @@ rat and the den hold two languages now, Rattle and Blood. This page says how the
 | In the editor | Rox, on the core | Vox, on the core | Anomaly's highlighting. `blood lsp` exists, and their extension doesn't start it. | nothing yet |
 | In the den | crates and roxies, as a Cargo registry | not yet | drops, each a Git repository | scutes |
 | Installed by | Cargo | opam | `blood pkg add` | rat |
-| Verdicts as data | `rox-check-1`. `verdicts-1` is next. | `verdicts-1`, from Vox 0.8.0, which is being prepared | `blood profile --prove --json` | `rat prove --json`, without places |
+| Verdicts as data | `rox-check-1`, and `verdicts-1` from `rox verdicts`, which isn't released yet | `verdicts-1`, from Vox 0.8.0, which is being prepared | `blood profile --prove --json` | `rat prove --json`, without places |
 
 Rattle is in the table because the den's first language has no editor. An adapter over `rat prove` is the natural fourth. This page doesn't design it.
 
@@ -363,8 +363,8 @@ Each step ends with something that works. Everything in rat and the den is a pro
 
 | Step | What | Who |
 |---|---|---|
-| 1. Data first | Rox writes `verdicts-1` and tests it against the shared cases. The second document, about the run, gets a format. A crate in grotto reads and writes these, for Rox, rat and Box. rat's `--json` answers get a format name. | Rox, Vox, rat |
-| 2. One extension | The four changes to the core. Rox keeps the core by hash, as Vox does. `editors/vscode` with its pins and a small test for each tool. Until it is released, both extensions stay as they are, and none of their releases waits for it. | Rox, with Vox |
+| 1. Data first | Rox writes `verdicts-1` and tests it against the shared cases. That part was done on the day of this page, as `rox verdicts`. The second document, about the run, gets a format. A crate in grotto reads and writes these, for Rox, rat and Box. rat's `--json` answers get a format name. | Rox, Vox, rat |
+| 2. One extension | The four changes to the core. Rox keeps the core by hash, as Vox does, which is done too. `editors/vscode` with its pins and a small test for each tool. Until it is released, both extensions stay as they are, and none of their releases waits for it. | Rox, with Vox |
 | 3. Box | The words for what Box asks, in COMMON.md. The program, its adapter and an example. The den's present checker and its test packages are the start. BLean is the large Blood program to try it on, if whoever works on it agrees. Then Box's report for the den. | To be named, with rat |
 | 4. The den in the editor | `editors/rat`: the view first. Then the commands, and those that write last, when rat has a dry run. | Rox, with rat |
 | 5. The OCaml shelf | First a shelf of its own in rat's code, with Blood moved onto it and `rat den check --base` passing as before. Then opam's versions, the intake and `rat opam`. Vox's report from a container. Then the packages, in the order above. | rat, Vox |
