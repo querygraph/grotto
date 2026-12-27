@@ -93,6 +93,35 @@ export async function run() {
   await execute('toy.forgetRule')
   assert.deepEqual(problems(), [])
 
+  // A person can take approved rules from that file. One that the code still has is approved when they say yes to it, and no sooner.
+  await fs.writeFile(target.fsPath, text)
+  await check('first')
+  await execute('toy.forgetRule')
+  assert.deepEqual(await execute('toy.importApprovals', target, []), {approved: [], changed: [], gone: ['second'], kept: [], uncompared: []})
+  assert.equal((await check('first')).rule, 'new')
+  // One that the code no longer has is marked, as it would be where it was approved.
+  assert.equal((await check('second')).rule, 'removed')
+  assert.deepEqual((await execute('toy.importApprovals', target, ['first'])).approved, ['first'])
+  assert.equal((await check('first')).rule, 'approved')
+  assert.deepEqual((await execute('toy.importApprovals', target, ['first'])).kept, ['first'])
+  // One that changed since is marked too. It doesn't count as approved, also when the code gets the old rule back, until the person says yes.
+  await execute('toy.forgetRule')
+  await replace('bigger', 'biggest')
+  await check('first')
+  assert.deepEqual((await execute('toy.importApprovals', target, ['first'])).changed, ['first'])
+  const marked = await check('first')
+  assert.deepEqual([marked.verdict, marked.rule, marked.title], ['proved', 'changed', '$(warning) Toy: first · approved rule changed'])
+  await replace('biggest', 'bigger')
+  assert.equal((await check('first')).rule, 'changed')
+  assert.deepEqual((await execute('toy.importApprovals', target, ['first'])).approved, ['first'])
+  assert.equal((await check('first')).rule, 'approved')
+  // A file of another tool is refused.
+  await fs.writeFile(target.fsPath, text.replace('"tool": "toy"', '"tool": "other"'))
+  await assert.rejects(async () => execute('toy.importApprovals', target, []), /something else/)
+  await check('second')
+  await execute('toy.forgetRule')
+  assert.deepEqual(problems(), [])
+
   // A change right after the verdict, before the system watches the files, makes it stale too.
   for (const text of ['one', 'two', 'three', 'four']) {
     assert.equal((await until(async () => { const r = await check('first'); return r?.verdict === 'proved' && r }, 'no verdict')).rule, 'approved')
