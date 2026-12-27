@@ -131,6 +131,8 @@ The format is `approved-rules-1`, for both tools:
 
 Vox's checks of its own report, such as both kernels and no axioms, stay in Vox's adapter. The core shows only what an adapter's `read` accepted. All parts after `read` can be left out. `offers` in `manifest.json` names the commands that go with them: `checkSetup`, `openExample`, and `verifyFile`, which lists each function that one check gave a verdict. From that list a person goes to one function, and only there can they approve its rule. `editors/core/test/toy` is the smallest whole adapter.
 
+An extension can hold several tools. `manifest(whole, tools)` then makes one `package.json`. Each tool has its commands, its view and its settings under its own id, and its files are in a folder that has its id for a name. A tool that names a command or a setting outside its own id is refused, also when it is alone in its extension, because the editor gives a tool only the settings that begin with its id.
+
 The editors are written in TypeScript only. `tsc` compiles them to plain JavaScript without a bundler, and Node runs the tests and `dev/` as they are. Nothing that only builds or tests them ships in an extension. The types of one tool's report stay beside its adapter, since the core names no tool.
 
 ## Keeping them aligned
