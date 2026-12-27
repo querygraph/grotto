@@ -102,23 +102,22 @@ pub fn is_late(message: &str) -> bool {
     message.starts_with("Rattle needs more than ") && message.contains(" minutes for one step of it.")
 }
 
-/// How one thing that was asked stands. None if it wasn't asked: a rule that the callers have to meet, a measure without
-/// `--ends`, or panics that a rule of the function's own speaks of.
-fn stands(answer: &str) -> Option<Verdict> {
-    match answer {
-        "yes" | "yes, if" | "never" => Some(Verdict::Proved),
-        "no" | "may" => Some(Verdict::Open),
-        "unknown" => Some(Verdict::Unknown),
-        _ => None,
-    }
-}
-
 /// The call after which a rule doesn't hold, if Rox ran one.
 ///
 /// Rox runs only a function without a `requires`, so each input is one that the function allows. It runs what rustc builds, with
 /// the checks for overflow that the claim is about, and a call that panics counts for nothing. And the call is in the report.
 fn breaks(rule: &Rule) -> Option<&str> {
     rule.tested.as_ref()?.broken.as_deref()
+}
+
+/// A rule of a function, in the words of a report.
+#[derive(Clone, Copy, Debug)]
+pub struct Ruled<'a> {
+    pub text: &'a str,
+    /// yes, no, unknown, not asked, or callers for a rule that each caller has to meet
+    pub proved: &'a str,
+    /// Whether Rox found a call after which the rule doesn't hold.
+    pub is_broken: bool,
 }
 
 /// The answers that the verdict on a function follows from, in the words of a report.
@@ -130,55 +129,144 @@ pub struct Answers<'a> {
     pub panics: &'a str,
     /// yes, no, unknown or not asked
     pub ends: &'a str,
-    /// For each rule of the function: whether it is proved, and whether a call breaks it.
-    pub rules: Vec<(&'a str, bool)>,
+    pub rules: Vec<Ruled<'a>>,
 }
 
 impl Checked {
     /// What the verdict on this function follows from.
     fn answers(&self) -> Answers<'_> {
-        let rules = self.rules.iter().map(|rule| (rule.proved.as_str(), breaks(rule).is_some())).collect();
+        let rules = self.rules.iter().map(|rule| Ruled { text: &rule.text, proved: &rule.proved, is_broken: breaks(rule).is_some() }).collect();
         Answers { safe: &self.safe, panics: &self.panics, ends: &self.ends, rules }
     }
 }
 
-/// How a rule stands. One that a call breaks is refuted. None if Rox wasn't to prove it.
-fn rule_stands(proved: &str, is_broken: bool) -> Option<Verdict> {
-    if is_broken { Some(Verdict::Refuted) } else { stands(proved) }
+/// What a word of a report says about one thing that Rox could be asked.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Said {
+    /// It was asked, and this is how it stands.
+    Stands(Verdict),
+    /// It wasn't asked.
+    NotAsked,
+    /// A word that this code doesn't know. A report can be newer than this code, and nothing follows from such a word.
+    Unread,
 }
 
-/// The rules that Rox was to prove, each with its verdict.
-fn rules(of: &Checked) -> impl Iterator<Item = (&Rule, Verdict)> {
-    of.rules.iter().filter_map(|rule| Some((rule, rule_stands(&rule.proved, breaks(rule).is_some())?)))
+impl Said {
+    /// How it stands, if it was asked. What this code can't read was asked and is unknown, so the function isn't proved.
+    fn stands(self) -> Option<Verdict> {
+        match self {
+            Said::Stands(verdict) => Some(verdict),
+            Said::NotAsked => None,
+            Said::Unread => Some(Verdict::Unknown),
+        }
+    }
+}
+
+// Each of the four below names every word that it knows, and the words of one question answer no other.
+
+/// What a report says about whether a function is safe.
+fn safe_said(word: &str) -> Said {
+    match word {
+        "yes" | "yes, if" => Said::Stands(Verdict::Proved),
+        "no" => Said::Stands(Verdict::Open),
+        "unknown" => Said::Stands(Verdict::Unknown),
+        _ => Said::Unread,
+    }
+}
+
+/// Whether a rule of the function's own says when it panics.
+fn is_ruled(of: &Answers) -> bool {
+    of.rules.iter().any(|rule| rule.text.starts_with("panics"))
+}
+
+/// What a report says about whether a function never panics. That isn't asked of a function with a rule of its own that says
+/// when it panics. A report that speaks of such a rule and has none claims nothing about the panics.
+fn panics_said(of: &Answers) -> Said {
+    match of.panics {
+        "never" => Said::Stands(Verdict::Proved),
+        "may" => Said::Stands(Verdict::Open),
+        "unknown" => Said::Stands(Verdict::Unknown),
+        "only when its rule says" if is_ruled(of) => Said::NotAsked,
+        _ => Said::Unread,
+    }
+}
+
+/// What a report says about whether a function ends. Rox asks only with `--ends`, and an older report has no such answer.
+fn ends_said(word: &str) -> Said {
+    match word {
+        "yes" => Said::Stands(Verdict::Proved),
+        "no" => Said::Stands(Verdict::Open),
+        "unknown" => Said::Stands(Verdict::Unknown),
+        "not asked" | "" => Said::NotAsked,
+        _ => Said::Unread,
+    }
+}
+
+/// What a report says about a rule. One that a call breaks is refuted. Rox isn't to prove a rule that the callers have to meet,
+/// or a measure without `--ends`.
+fn rule_said(rule: &Ruled) -> Said {
+    match rule.proved {
+        _ if rule.is_broken => Said::Stands(Verdict::Refuted),
+        "yes" => Said::Stands(Verdict::Proved),
+        "no" => Said::Stands(Verdict::Open),
+        "unknown" => Said::Stands(Verdict::Unknown),
+        "callers" | "not asked" => Said::NotAsked,
+        _ => Said::Unread,
+    }
 }
 
 /// What was to be proved of a function: first what Rox asks by itself, in words that never change, and then the function's rules.
-fn asked(of: &Checked) -> Vec<(&str, Verdict)> {
-    let own = [("safe", &of.safe), ("never panics", &of.panics), ("ends", &of.ends)];
-    let first = own.into_iter().filter_map(|(text, answer)| Some((text, stands(answer)?)));
-    first.chain(rules(of).map(|(rule, verdict)| (rule.text.as_str(), verdict))).collect()
+fn asked<'a>(of: &Answers<'a>) -> Vec<(&'a str, Verdict)> {
+    let own = [("safe", safe_said(of.safe)), ("never panics", panics_said(of)), ("ends", ends_said(of.ends))];
+    let first = own.into_iter().filter_map(|(text, said)| Some((text, said.stands()?)));
+    first.chain(of.rules.iter().filter_map(|rule| Some((rule.text, rule_said(rule).stands()?)))).collect()
 }
 
 /// One of the five verdicts for a function, from its answers alone. A tool that shows a function in lines of its own can ask
 /// here, so that it can't say one thing there and another as data.
 pub fn verdict(of: &Answers) -> Verdict {
-    let any = |verdict: Verdict| of.rules.iter().any(|&(proved, is_broken)| rule_stands(proved, is_broken) == Some(verdict));
-    let rest = || match (of.panics, of.ends) {
-        ("may", _) => Verdict::Partial,
-        ("unknown", _) => Verdict::Unknown,
+    let any = |verdict: Verdict| of.rules.iter().any(|rule| rule_said(rule).stands() == Some(verdict));
+    let rest = || match (panics_said(of).stands(), ends_said(of.ends).stands()) {
+        (Some(Verdict::Open), _) => Verdict::Partial,
+        (Some(Verdict::Unknown), _) => Verdict::Unknown,
         _ if any(Verdict::Unknown) => Verdict::Unknown,
         // It was asked whether the function ends, and that isn't proved.
-        (_, "no" | "unknown") => Verdict::Partial,
+        (_, Some(Verdict::Open | Verdict::Unknown)) => Verdict::Partial,
         _ if of.safe == "yes, if" => Verdict::Partial,
         _ => Verdict::Proved,
     };
-    match of.safe {
+    match safe_said(of.safe).stands() {
         _ if any(Verdict::Refuted) => Verdict::Refuted,
-        "no" => Verdict::Open,
-        "yes" | "yes, if" if any(Verdict::Open) => Verdict::Open,
-        "yes" | "yes, if" => rest(),
+        Some(Verdict::Open) => Verdict::Open,
+        Some(Verdict::Proved) if any(Verdict::Open) => Verdict::Open,
+        Some(Verdict::Proved) => rest(),
         _ => Verdict::Unknown,
     }
+}
+
+/// A reason for each word of a report that this code doesn't know. A later Rox may have written such a word.
+fn unread(of: &Answers, own: &Spot) -> Vec<Why> {
+    let cause = "an answer that this reader doesn't know";
+    let said = |what: &str, word: &str| {
+        format!("the report says `{word}` of {what}, and this reader doesn't know that answer. A newer Rox may have written it")
+    };
+    let mut all = vec![];
+    if safe_said(of.safe) == Said::Unread {
+        all.push(reason(cause, &said("whether it is safe", of.safe), own));
+    }
+    if panics_said(of) == Said::Unread && of.panics == "only when its rule says" {
+        let said = "the report says that it panics only when its rule says, and gives no such rule. So nothing is said about its panics";
+        all.push(reason("a report that names a rule and doesn't have it", said, own));
+    } else if panics_said(of) == Said::Unread {
+        all.push(reason(cause, &said("whether it panics", of.panics), own));
+    }
+    if ends_said(of.ends) == Said::Unread {
+        all.push(reason(cause, &said("whether it ends", of.ends), own));
+    }
+    for rule in of.rules.iter().filter(|rule| rule_said(rule) == Said::Unread) {
+        all.push(reason(cause, &said(&format!("the rule `{}`", rule.text), rule.proved), own));
+    }
+    all
 }
 
 /// What was taken for granted. Nobody proved it here.
@@ -226,7 +314,9 @@ fn why(of: &Checked, verdict: Verdict, refused: &[Place], own: &Spot, at: &dyn F
         return vec![];
     }
     let here = |line: u64| (own.0.clone(), if line == 0 { own.1 } else { line });
-    let mut all: Vec<Why> = of.reasons.iter().map(|each| reason(&unnamed(&each.message), &each.message, &here(each.line))).collect();
+    let answers = of.answers();
+    let mut all = unread(&answers, own);
+    all.extend(of.reasons.iter().map(|each| reason(&unnamed(&each.message), &each.message, &here(each.line))));
     for rule in &of.rules {
         if let Some(call) = breaks(rule) {
             all.push(reason("a call breaks a rule", &format!("wrong after `{call}`: {}", rule.text), &here(rule.line)));
@@ -249,7 +339,7 @@ fn why(of: &Checked, verdict: Verdict, refused: &[Place], own: &Spot, at: &dyn F
     }
     // With `--ends`, Rox asks whether a function ends only if it never panics, and it can fail to find out. Rattle gives no reason for either.
     if of.ends == "unknown" && verdict != Verdict::Unknown {
-        let is_asked = of.panics == "never" && !of.rules.iter().any(|rule| rule.text.starts_with("panics"));
+        let is_asked = of.panics == "never" && !is_ruled(&answers);
         let (what, said) = if is_asked {
             ("ends isn't confirmed", "Rox couldn't find out whether it ends")
         } else {
@@ -258,7 +348,7 @@ fn why(of: &Checked, verdict: Verdict, refused: &[Place], own: &Spot, at: &dyn F
         all.push(reason(what, said, own));
     }
     if all.is_empty() {
-        for (text, verdict) in asked(of).into_iter().filter(|(_, verdict)| *verdict != Verdict::Proved) {
+        for (text, verdict) in asked(&answers).into_iter().filter(|(_, verdict)| *verdict != Verdict::Proved) {
             let line = of.rules.iter().find(|rule| rule.text == text).map_or(0, |rule| rule.line);
             let (what, said) = match (text, verdict) {
                 ("safe", Verdict::Open) => ("not proved safe", "not proved safe".to_string()),
@@ -329,8 +419,9 @@ pub fn verdicts(report: &Value, unit: &str, folder: &str) -> Result<Verdicts, St
             Some(said) => (said, line),
             None => own.clone(),
         };
-        let found = verdict(&of.answers());
-        let each = asked(of).into_iter().map(|(text, verdict)| Asked { text: text.to_string(), verdict }).collect();
+        let answers = of.answers();
+        let found = verdict(&answers);
+        let each = asked(&answers).into_iter().map(|(text, verdict)| Asked { text: text.to_string(), verdict }).collect();
         let reasons = why(of, found, &report.refused, &own, &at);
         said.push(Function {
             file: own.0.clone(),

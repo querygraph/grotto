@@ -147,17 +147,79 @@ fn a_verdict_follows_from_the_answers_alone() {
         rox_check::verdict(&one)
     };
     assert_eq!(of(&|_| {}), Verdict::Proved);
+    let rule = |text: &'static str, proved: &'static str| rox_check::Ruled { text, proved, is_broken: false };
     // A rule for the callers is not one that Rox was to prove, and a measure without `--ends` isn't either.
-    assert_eq!(of(&|f| f.rules = vec![("callers", false), ("not asked", false), ("yes", false)]), Verdict::Proved);
+    assert_eq!(
+        of(&|f| f.rules = vec![rule("requires a > 0", "callers"), rule("decreases n", "not asked"), rule("ensures b", "yes")]),
+        Verdict::Proved
+    );
+    assert_eq!(of(&|f| (f.panics, f.rules) = ("only when its rule says", vec![rule("panics only when a == 0", "yes")])), Verdict::Proved);
+    assert_eq!(of(&|f| f.ends = "yes"), Verdict::Proved);
+    // A report without an answer about the end didn't ask.
+    assert_eq!(of(&|f| f.ends = ""), Verdict::Proved);
     assert_eq!(of(&|f| f.panics = "may"), Verdict::Partial);
     assert_eq!(of(&|f| f.ends = "unknown"), Verdict::Partial);
     assert_eq!(of(&|f| f.safe = "yes, if"), Verdict::Partial);
-    assert_eq!(of(&|f| f.rules = vec![("no", false)]), Verdict::Open);
+    assert_eq!(of(&|f| f.rules = vec![rule("ensures b", "no")]), Verdict::Open);
     assert_eq!(of(&|f| f.safe = "no"), Verdict::Open);
     // A call that breaks a rule refutes the function, whatever else is said of it.
-    assert_eq!(of(&|f| (f.safe, f.rules) = ("unknown", vec![("yes", false), ("no", true)])), Verdict::Refuted);
-    assert_eq!(of(&|f| f.rules = vec![("unknown", false)]), Verdict::Unknown);
-    // Nothing is proved about a function that isn't known to be safe, and an answer that this code doesn't know proves nothing.
+    let broken = rox_check::Ruled { text: "ensures b", proved: "no", is_broken: true };
+    assert_eq!(of(&|f| (f.safe, f.rules) = ("unknown", vec![rule("ensures a", "yes"), broken])), Verdict::Refuted);
+    assert_eq!(of(&|f| f.rules = vec![rule("ensures b", "unknown")]), Verdict::Unknown);
+    // Nothing is proved about a function that isn't known to be safe.
     assert_eq!(of(&|f| f.safe = "unknown"), Verdict::Unknown);
+}
+
+/// A report can be newer than this code. A word that this code doesn't know must never read as proved.
+#[test]
+fn a_word_that_this_code_does_not_know_proves_nothing() {
+    let plain = rox_check::Answers { safe: "yes", panics: "never", ends: "not asked", rules: vec![] };
+    let of = |change: &dyn Fn(&mut rox_check::Answers)| {
+        let mut one = plain.clone();
+        change(&mut one);
+        rox_check::verdict(&one)
+    };
+    let rule = |text: &'static str, proved: &'static str| rox_check::Ruled { text, proved, is_broken: false };
     assert_eq!(of(&|f| f.safe = "surely"), Verdict::Unknown);
+    assert_eq!(of(&|f| f.panics = "surely"), Verdict::Unknown);
+    assert_eq!(of(&|f| f.ends = "surely"), Verdict::Partial);
+    assert_eq!(of(&|f| f.rules = vec![rule("ensures b", "maybe")]), Verdict::Unknown);
+    // The words of one question answer no other.
+    assert_eq!(of(&|f| f.panics = "yes"), Verdict::Unknown);
+    assert_eq!(of(&|f| f.ends = "never"), Verdict::Partial);
+    assert_eq!(of(&|f| f.rules = vec![rule("ensures b", "never")]), Verdict::Unknown);
+    assert_eq!(of(&|f| f.safe = "never"), Verdict::Unknown);
+    // Panics that a rule is said to speak of, and no such rule: nothing is claimed about them.
+    assert_eq!(of(&|f| f.panics = "only when its rule says"), Verdict::Unknown);
+    assert_eq!(of(&|f| (f.panics, f.rules) = ("only when its rule says", vec![rule("ensures b", "yes")])), Verdict::Unknown);
+
+    // In a report, each such word is asked and unknown, and the reason says which word it was.
+    let function = |change: &dyn Fn(&mut Value)| {
+        let mut one = json!({"file": "lib.rs", "line": 3, "id": "f", "safe": "yes", "panics": "never", "ends": "not asked", "rules": []});
+        change(&mut one);
+        let report = json!({"format": "rox-check-1", "sources": {"lib.rs": "h"}, "functions": [one], "refused": [{"file": "lib.rs", "line": 9, "message": "this needs `Thing`, which Rox left out"}]});
+        rox_check::verdicts(&report, "", "src").unwrap().functions.remove(0)
+    };
+    let asked = |of: &grotto_verdicts::Function| of.asked.iter().map(|each| format!("{}: {}", each.text, each.verdict.word())).collect::<Vec<_>>();
+    let unread = "an answer that this reader doesn't know";
+    let said = function(&|f| f["panics"] = json!("surely"));
+    assert_eq!((said.verdict, asked(&said)), (Verdict::Unknown, vec!["safe: proved".to_string(), "never panics: unknown".to_string()]));
+    // And not what stopped the rest of the crate, which this function may not wait for at all.
+    assert_eq!(said.why.iter().map(|why| why.cause.as_str()).collect::<Vec<_>>(), [unread]);
+    assert!(said.why[0].message.starts_with("the report says `surely` of whether it panics"), "{}", said.why[0].message);
+    let said = function(&|f| f["ends"] = json!("surely"));
+    assert_eq!((said.verdict, asked(&said)[2].as_str(), said.why[0].cause.as_str()), (Verdict::Partial, "ends: unknown", unread));
+    let said = function(&|f| f["safe"] = json!("surely"));
+    assert_eq!((said.verdict, asked(&said)[0].as_str(), said.why[0].cause.as_str()), (Verdict::Unknown, "safe: unknown", unread));
+    let said = function(&|f| f["rules"] = json!([{"line": 2, "text": "ensures b", "proved": "maybe"}]));
+    assert_eq!((said.verdict, asked(&said)[2].as_str(), said.why[0].cause.as_str()), (Verdict::Unknown, "ensures b: unknown", unread));
+    assert!(said.why[0].message.contains("of the rule `ensures b`"), "{}", said.why[0].message);
+    let said = function(&|f| f["panics"] = json!("only when its rule says"));
+    assert_eq!((said.verdict, asked(&said)[1].as_str()), (Verdict::Unknown, "never panics: unknown"));
+    assert_eq!(said.why[0].cause, "a report that names a rule and doesn't have it");
+    // With the rule, that question wasn't asked, and the rule was.
+    let said = function(&|f| {
+        (f["panics"], f["rules"]) = (json!("only when its rule says"), json!([{"line": 2, "text": "panics only when a == 0", "proved": "yes"}]))
+    });
+    assert_eq!((said.verdict, asked(&said)), (Verdict::Proved, vec!["safe: proved".to_string(), "panics only when a == 0: proved".to_string()]));
 }
