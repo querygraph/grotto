@@ -153,4 +153,4 @@ A verdict goes when any file that it depends on has other bytes. VS Code's file 
 
 Both tools give 0 if everything is proved. They give 1 if there is an answer and it is anything else, which includes code that the tool can't read, and a function in Rox that may panic. A helper in Vox that has no claim of its own is `partial` and doesn't count against 0, because nothing was asked about it. They give 2 if there is no answer, because a tool is missing, failed or ran out of time. A run that someone stops gives neither 0 nor 1. With several failures, report the earliest in the project's order.
 
-Both test how they compare approved rules against `editors/core/test/cases/approved-rules-1.json`.
+Both test how they compare approved rules against `editors/core/test/cases/approved-rules-1.json`. For a program in Rust, `approved` in the crate `grotto-verdicts` compares such a file and makes the digest of a rule, and its tests hold it to the same cases.

@@ -49,6 +49,8 @@ let mine = Verdicts::new("mine", "small 1.0.0", functions).checked()?.write();
 
 `grotto_verdicts::rox_check::verdicts(&report, unit, folder)` gives what a report of `rox check --json` says, as `verdicts-1`. So whoever keeps such reports needs no conversion of their own. It was taken from Rox's code for `rox verdicts`, and a report from Rox's tests holds it to the same answers. `folder` is where the crate's root file is in its package, `src` for most: the report doesn't say that.
 
+`grotto_verdicts::approved::compare(&text, tool, now, elsewhere)` says how each rule in a file of approved rules stands against the code: `approved`, `changed`, `gone` or `not checked`. [COMMON.md](COMMON.md#approvals-that-travel) describes that file. `approved::digest(&rule)` makes the digest that a person approves. A tool gives the two what it knows of its own code, so that no tool compares in a way of its own.
+
 ## editors
 
 `editors/core` is a VS Code extension without its language: links above functions, the results view, cancelling, results that go stale, and approving rules. Rox and Vox each add a short adapter. It names no language and no tool, and a test checks that. `editors/core/test/toy` is the smallest whole adapter.
