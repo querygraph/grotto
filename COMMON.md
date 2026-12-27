@@ -71,7 +71,7 @@ Both tools give their verdicts to other programs as `verdicts-1`:
 ```
 
 - **Every function that the check was about is listed**, also when one problem stopped the check. A reader never has to work out what is missing. If Rattle takes too long for a whole crate, `rox verdicts` still lists each function, without a verdict and with that cause, and ends with status 2.
-- `function` is the name that the function list uses. A file has it once. `file` is relative to the folder of what was checked and uses `/`, as in a file of approved rules. For a crate, that is the folder of its package, so a file of it is `src/lib.rs`.
+- `function` is the name that the function list uses. A file has it once. `file` is relative to the folder of what was checked and uses `/`, as in a file of approved rules. Neither is empty, and a reader refuses a report in which one is. For a crate, that is the folder of its package, so a file of it is `src/lib.rs`.
 - `verdict` is one of the five above. `given` lists what was taken for granted, such as a condition on the caller. Nobody proved it here.
 - `asked` lists what was to be proved, each with its own verdict. That is the function's rules, and also what the tool asks by itself, in words that never change: `safe` for both tools, and `never panics` and `ends` for Rox. It is empty only if nothing was asked. If a function fails and the tool can't say at which of these, they are `unknown`. If it can, as Rox can for a rule that a call breaks, that one is `refuted`.
 - `why` says what stands in the way. It is empty for `proved`, and has at least one reason for every other verdict.

@@ -129,7 +129,11 @@ impl Verdicts {
         let mut seen = BTreeSet::new();
         for each in &self.functions {
             let wrong = |what: &str| format!("{} {}: {what}.", each.file, each.function);
-            let is_place = |file: &str, line: u64| portable(file) && line > 0;
+            if each.function.is_empty() {
+                return Err(wrong("a function without a name"));
+            }
+            // No name is no file, though nothing in it belongs to one machine.
+            let is_place = |file: &str, line: u64| !file.is_empty() && portable(file) && line > 0;
             if !(is_place(&each.file, each.line) && each.why.iter().all(|why| is_place(&why.file, why.line))) {
                 return Err(wrong("a place that means nothing elsewhere"));
             }

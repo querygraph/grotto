@@ -118,9 +118,10 @@ test('an unknown verdict is refused', () => {
 
 test('a report of verdicts has a reason for each failure', async () => {
   const {cases} = JSON.parse(await fs.readFile(path.join(import.meta.dirname, 'cases/verdicts-1.json'), 'utf8'))
-  for (const {why, format = 'verdicts-1', unit, functions, waits: expected, waitsFor = [], refused} of cases) {
+  for (const {why, format = 'verdicts-1', unit, functions, waits: expected, waitsFor = [], refused, says = ''} of cases) {
     const text = JSON.stringify({format, tool: 't', unit, functions})
-    if (refused) assert.throws(() => read(text), why)
+    // Where a case says why, each reader refuses it in those words.
+    if (refused) assert.throws(() => read(text), (wrong: Error) => wrong.message.includes(says), why)
     else assert.deepEqual([waits(read(text)), waits(read(text), 'waitsFor')], [expected, waitsFor], why)
   }
 })
