@@ -192,6 +192,12 @@ fn a_word_that_this_code_does_not_know_proves_nothing() {
     // Panics that a rule is said to speak of, and no such rule: nothing is claimed about them.
     assert_eq!(of(&|f| f.panics = "only when its rule says"), Verdict::Unknown);
     assert_eq!(of(&|f| (f.panics, f.rules) = ("only when its rule says", vec![rule("ensures b", "yes")])), Verdict::Unknown);
+    // The same if the rule is there and nobody was to prove it: then neither the panics nor the rule was asked.
+    assert_eq!(of(&|f| (f.panics, f.rules) = ("only when its rule says", vec![rule("panics only when a == 0", "not asked")])), Verdict::Unknown);
+    assert_eq!(of(&|f| (f.panics, f.rules) = ("only when its rule says", vec![rule("panics only when a == 0", "callers")])), Verdict::Unknown);
+    // A rule about the panics in a word that this code doesn't know is asked itself, and unknown.
+    assert_eq!(of(&|f| (f.panics, f.rules) = ("only when its rule says", vec![rule("panics only when a == 0", "maybe")])), Verdict::Unknown);
+    assert_eq!(of(&|f| (f.panics, f.rules) = ("only when its rule says", vec![rule("panics only when a == 0", "no")])), Verdict::Open);
 
     // In a report, each such word is asked and unknown, and the reason says which word it was.
     let function = |change: &dyn Fn(&mut Value)| {
@@ -216,7 +222,12 @@ fn a_word_that_this_code_does_not_know_proves_nothing() {
     assert!(said.why[0].message.contains("of the rule `ensures b`"), "{}", said.why[0].message);
     let said = function(&|f| f["panics"] = json!("only when its rule says"));
     assert_eq!((said.verdict, asked(&said)[1].as_str()), (Verdict::Unknown, "never panics: unknown"));
-    assert_eq!(said.why[0].cause, "a report that names a rule and doesn't have it");
+    assert_eq!(said.why[0].cause, "a report that leaves the panics to a rule and has none to prove");
+    let said = function(&|f| {
+        (f["panics"], f["rules"]) = (json!("only when its rule says"), json!([{"line": 2, "text": "panics only when a == 0", "proved": "callers"}]))
+    });
+    assert_eq!((said.verdict, asked(&said)), (Verdict::Unknown, vec!["safe: proved".to_string(), "never panics: unknown".to_string()]));
+    assert_eq!(said.why[0].cause, "a report that leaves the panics to a rule and has none to prove");
     // With the rule, that question wasn't asked, and the rule was.
     let said = function(&|f| {
         (f["panics"], f["rules"]) = (json!("only when its rule says"), json!([{"line": 2, "text": "panics only when a == 0", "proved": "yes"}]))

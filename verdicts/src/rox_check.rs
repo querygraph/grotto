@@ -174,13 +174,14 @@ fn safe_said(word: &str) -> Said {
     }
 }
 
-/// Whether a rule of the function's own says when it panics.
+/// Whether a rule that Rox was to prove says when the function panics.
 fn is_ruled(of: &Answers) -> bool {
-    of.rules.iter().any(|rule| rule.text.starts_with("panics"))
+    of.rules.iter().any(|rule| rule.text.starts_with("panics") && rule_said(rule) != Said::NotAsked)
 }
 
 /// What a report says about whether a function never panics. That isn't asked of a function with a rule of its own that says
-/// when it panics. A report that speaks of such a rule and has none claims nothing about the panics.
+/// when it panics, if Rox was to prove that rule. A report that speaks of such a rule and has none to prove claims nothing about
+/// the panics.
 fn panics_said(of: &Answers) -> Said {
     match of.panics {
         "never" => Said::Stands(Verdict::Proved),
@@ -255,8 +256,9 @@ fn unread(of: &Answers, own: &Spot) -> Vec<Why> {
         all.push(reason(cause, &said("whether it is safe", of.safe), own));
     }
     if panics_said(of) == Said::Unread && of.panics == "only when its rule says" {
-        let said = "the report says that it panics only when its rule says, and gives no such rule. So nothing is said about its panics";
-        all.push(reason("a report that names a rule and doesn't have it", said, own));
+        let said =
+            "the report says that it panics only when its rule says, and has no such rule that was to be proved. So nothing is said about its panics";
+        all.push(reason("a report that leaves the panics to a rule and has none to prove", said, own));
     } else if panics_said(of) == Said::Unread {
         all.push(reason(cause, &said("whether it panics", of.panics), own));
     }
@@ -339,7 +341,7 @@ fn why(of: &Checked, verdict: Verdict, refused: &[Place], own: &Spot, at: &dyn F
     }
     // With `--ends`, Rox asks whether a function ends only if it never panics, and it can fail to find out. Rattle gives no reason for either.
     if of.ends == "unknown" && verdict != Verdict::Unknown {
-        let is_asked = of.panics == "never" && !is_ruled(&answers);
+        let is_asked = of.panics == "never" && !of.rules.iter().any(|rule| rule.text.starts_with("panics"));
         let (what, said) = if is_asked {
             ("ends isn't confirmed", "Rox couldn't find out whether it ends")
         } else {
