@@ -133,6 +133,8 @@ Vox's checks of its own report, such as both kernels and no axioms, stay in Vox'
 
 An extension can hold several tools. `manifest(whole, tools)` then makes one `package.json`. Each tool has its commands, its view and its settings under its own id, and its files are in a folder that has its id for a name. A tool that names a command or a setting outside its own id is refused, also when it is alone in its extension, because the editor gives a tool only the settings that begin with its id.
 
+`installAll(context, adapters)` installs the tools of such an extension, each apart. A tool sees a folder of its own in the extension, where its program and its example are, and folders of its own for what it keeps, so an adapter is written once, for an extension of its own and for a shared one. If a tool can't start, it says so, what it had added is taken away, and the others work. `test/toys` tries that in a real VS Code, with three tools of which one can't start.
+
 The editors are written in TypeScript only. `tsc` compiles them to plain JavaScript without a bundler, and Node runs the tests and `dev/` as they are. Nothing that only builds or tests them ships in an extension. The types of one tool's report stay beside its adapter, since the core names no tool.
 
 ## Keeping them aligned

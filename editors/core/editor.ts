@@ -411,3 +411,50 @@ export async function install<L extends FunctionList, R, F extends Found>(contex
   update()
 }
 
+// What a tool sees of an extension that it shares with others: a folder of its own in the extension, with its id for a name,
+// and folders of its own for what it keeps. What it adds is its own to take away. The rest is the extension's.
+function apart(context: vscode.ExtensionContext, folder: string, subscriptions: vscode.Disposable[]): vscode.ExtensionContext {
+  const inside = (uri: vscode.Uri) => vscode.Uri.joinPath(uri, folder)
+  const own: Record<string | symbol, unknown> = {
+    subscriptions,
+    extensionUri: inside(context.extensionUri),
+    extensionPath: path.join(context.extensionPath, folder),
+    asAbsolutePath: (relative: string) => path.join(context.extensionPath, folder, relative),
+    globalStorageUri: inside(context.globalStorageUri),
+    globalStoragePath: path.join(context.globalStorageUri.fsPath, folder),
+    storageUri: context.storageUri && inside(context.storageUri),
+    storagePath: context.storageUri && path.join(context.storageUri.fsPath, folder)
+  }
+  // VS Code's own object can't be changed, so a plain one stands in front of it.
+  return new Proxy({} as vscode.ExtensionContext, {
+    get: (_, key) => key in own ? own[key] : Reflect.get(context, key, context),
+    has: (_, key) => key in own || key in context
+  })
+}
+
+/**
+ * Installs the tools of an extension that has several. Each sees a folder of its own in the extension, with its id for
+ * a name, and folders of its own for what it keeps. One that can't start says so, and the others work.
+ * Returns the ids of those that couldn't.
+ */
+export async function installAll(context: vscode.ExtensionContext, adapters: Adapter<any, any, any>[]) {
+  const failed: string[] = []
+  for (const adapter of adapters) {
+    const own: vscode.Disposable[] = []
+    const drop = () => { for (const each of own.splice(0).reverse()) each.dispose() }
+    try {
+      await install(apart(context, adapter.id, own), adapter)
+      context.subscriptions.push({dispose: drop})
+    } catch (thrown) {
+      // Nothing of it stays, so that no command of it is there and does nothing.
+      drop()
+      failed.push(adapter.id)
+      const message = adapter.name + ' could not start: ' + String((thrown as Failure).message || thrown).slice(0, 450)
+      const log = window.createOutputChannel(adapter.name)
+      log.appendLine(message)
+      context.subscriptions.push(log)
+      window.showWarningMessage(message, 'Show details').then(choice => { if (choice) log.show(true) })
+    }
+  }
+  return failed
+}
