@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import {Approvals, changes, exported, standing} from '../approvals.ts'
-import {manifest, settingsOf} from '../manifest.ts'
+import {manifest, settingKeys, settingsOf} from '../manifest.ts'
 import {run} from '../process.ts'
 import * as snapshots from '../snapshots.ts'
 import * as text from '../text.ts'
@@ -156,4 +156,44 @@ test('a tool reads only its own settings', () => {
   assert.deepEqual(settingsOf('on', keys), [['on.executable', 'executable']])
   const {contributes} = manifest({id: 't', name: 'T', extension: '.t', settings: {'t.ends': {type: 'boolean'}}})
   assert.deepEqual(settingsOf('t', Object.keys(contributes.configuration.properties)).map(([, name]) => name), ['executable', 'codeLens', 'ends'])
+})
+
+test('an extension with one tool has the package.json that it had', () => {
+  const made = manifest({id: 't', name: 'T', extension: '.t', version: '1.0.0', files: ['tool'], offers: ['checkSetup']})
+  assert.deepEqual(Object.keys(made), ['version', 'name', 'engines', 'categories', 'extensionKind', 'activationEvents', 'main', 'capabilities', 'contributes', 'files'])
+  assert.deepEqual(made.files, ['extension.js', 'adapter.js', 'core', 'tool', 'README.md'])
+  assert.deepEqual(Object.keys(made.contributes), ['commands', 'menus', 'views', 'configuration'])
+  assert.deepEqual(Object.keys(made.contributes.menus), ['editor/title', 'editor/context', 'view/title'])
+  assert.deepEqual([made.contributes.configuration.title, settingKeys(made.contributes.configuration)], ['T', ['t.executable', 't.codeLens']])
+})
+
+test('several tools share an extension, and each has its own commands, view and settings', () => {
+  const one = {id: 'one', name: 'One', extension: '.one', offers: ['checkSetup' as const], settings: {'one.loud': {type: 'boolean'}}}
+  const two = {id: 'two', name: 'Two', extension: '.two', files: ['tool'], commands: [{command: 'two.more', title: 'More'}],
+    menus: {'view/title': [{command: 'two.more', when: 'view == two.results'}], 'explorer/context': [{command: 'two.more'}]}}
+  const made = manifest({id: 'both', name: 'Both', version: '1.0.0', publisher: 'test', files: ['never']}, [one, two])
+  assert.deepEqual([made.name, made.version, made.publisher, made.files], ['both', '1.0.0', 'test', ['extension.js', 'core', 'one', 'two', 'README.md']])
+  assert.match(made.capabilities.untrustedWorkspaces.description, /^Both /)
+  const {commands, menus, views, configuration} = made.contributes
+  const known = commands.map(c => c.command)
+  assert.equal(new Set(known).size, known.length)
+  for (const id of ['one', 'two']) for (const key of ['verifyFunction', 'selectFunction', 'showResults', 'approveRule', 'cancel']) assert.ok(known.includes(id + '.' + key), id + '.' + key)
+  assert.deepEqual(['one.checkSetup', 'two.checkSetup', 'two.more'].map(key => known.includes(key)), [true, false, true])
+  assert.deepEqual(commands.filter(c => c.command.endsWith('.verifyFunction')).map(c => c.category), ['One', 'Two'])
+  assert.deepEqual(views.explorer.map(v => [v.id, v.name, v.when]), [['one.results', 'One', 'one.active'], ['two.results', 'Two', 'two.active']])
+  // A link shows only in a file of its tool's language.
+  assert.deepEqual(menus['editor/title'].map(e => [e.command, /resourceExtname == (\S+)/.exec(e.when!)![1]]), [['one.verifyFunction', '.one'], ['two.verifyFunction', '.two']])
+  assert.deepEqual([menus['view/title'].length, menus['view/title'].at(-1)!.command, menus['explorer/context'].length], [5, 'two.more', 1])
+  for (const entry of Object.values(menus).flat()) assert.ok(known.includes(entry.command), entry.command)
+  assert.deepEqual(configuration.map(section => section.title), ['One', 'Two'])
+  const keys = settingKeys(configuration)
+  assert.deepEqual(settingsOf('one', keys).map(([, name]) => name), ['executable', 'codeLens', 'loud'])
+  assert.deepEqual(settingsOf('two', keys).map(([, name]) => name), ['executable', 'codeLens'])
+})
+
+test('a tool can name nothing that is another tool\'s', () => {
+  const tool = {id: 't', name: 'T', extension: '.t'}
+  assert.throws(() => manifest({...tool, settings: {'u.loud': {}}}), /`u\.loud`/)
+  assert.throws(() => manifest({...tool, commands: [{command: 'more', title: 'More'}]}), /`more`/)
+  assert.throws(() => manifest({id: 'both', name: 'Both'}, [tool, {...tool, name: 'Other'}]), /`t`/)
 })
