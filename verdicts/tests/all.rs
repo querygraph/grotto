@@ -14,7 +14,10 @@ fn the_shared_cases_are_read_as_they_say() {
         }
         let why = &case["why"];
         if case["refused"] == true {
-            assert!(Verdicts::from_value(&report).is_err(), "{why}");
+            let wrong = Verdicts::from_value(&report).expect_err(&why.to_string());
+            // Where a case says why, each reader refuses it in those words.
+            let says = case.get("says").map_or("", |says| says.as_str().unwrap());
+            assert!(wrong.contains(says), "{why}: {wrong}");
             continue;
         }
         let read = Verdicts::from_value(&report).unwrap_or_else(|wrong| panic!("{why}: {wrong}"));
