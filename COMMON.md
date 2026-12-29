@@ -107,7 +107,12 @@ The format is `approved-rules-1`, for both tools:
 
 - It is the same on every machine. `file` is relative to the file's own folder and uses `/`. There is no full path, name, date or tool version. The rules are sorted.
 - `digest` decides. `contract` is there so that a reviewer can read what was approved, and nothing is compared with it.
-- **The editor writes this file and never reads an approval from it.** Otherwise an edit to the project could approve itself.
+- **The editor writes this file and takes no approval from it by itself.** Otherwise an edit to the project could approve itself.
+- A person can ask the editor to take approvals from it, with **Import Approved Rules…**, for the file that was just verified. Whoever moves from one extension to another keeps their approvals that way. The editor compares each rule in the file with the code as it is:
+  - One that is the same is shown as the tool reads it now, and counts once the person has chosen it. So an approval is still something that a person said yes to in this editor. Nobody else can choose: in the extension that people have, the command takes no list of rules from whoever calls it.
+  - One that the code no longer has is marked. It shows as changed or gone, as it would where it was approved. A mark never counts as approved, also if the code gets that rule again. A rule of a function that the source no longer has is gone too.
+  - One of a function that the check said nothing about is named as not verified yet, and nothing else happens to it. So every rule that the file has for the source is accounted for, and nobody takes an import for whole that wasn't.
+  - What was approved in this editor stays as it is.
 - A build fails if a rule has changed or gone. It says so if it couldn't compare one.
 
 ## One editor, two adapters

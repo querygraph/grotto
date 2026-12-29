@@ -6,7 +6,8 @@ import path from 'node:path'
 import {performance} from 'node:perf_hooks'
 import * as vscode from 'vscode'
 import {commands, window, workspace} from 'vscode'
-import {Approvals, changes, exported, standing} from './approvals.ts'
+import {Approvals, changes, exported, imported, met, standing} from './approvals.ts'
+import type {Met} from './approvals.ts'
 import {documents} from './documents.ts'
 import {settingKeys, settingsOf} from './manifest.ts'
 import {Outline} from './outline.ts'
@@ -147,16 +148,19 @@ export async function install<L extends FunctionList, R, F extends Found>(contex
   function ruleRows(now: State<F>): Row[] {
     const current = rule(), saved = approved(), where = standing(current, saved)
     if (where === 'none') return []
-    const compare = saved ? changes(saved, now.snapshot).map(({file}) =>
+    // A mark from an exported file came without the text that was approved, so there is nothing to compare.
+    const compare = saved && !saved.elsewhere ? changes(saved, now.snapshot).map(({file}) =>
       ({label: 'Compare ' + file, icon: 'diff', detail: 'Approved · current', run: 'compareRule', arguments: [file]})) : []
+    const told = saved?.contract === undefined ? '' : JSON.stringify(saved.contract)
+    const from = saved?.elsewhere ? [{label: 'Approved elsewhere', icon: 'file', detail: 'From an exported file · ' + told, tooltip: told}] : []
     const forget = {label: 'Forget the approval', icon: 'trash', run: 'forgetRule'}
-    if (where === 'unknown') return [{label: 'The rule you approved wasn\'t compared', icon: 'question', detail: '', children: [...compare, forget]}]
-    if (where === 'removed') return [{label: 'The rule you approved is gone', icon: 'warning', children: [...compare, forget], open: true, detail: ''}]
+    if (where === 'unknown') return [{label: 'The rule you approved wasn\'t compared', icon: 'question', detail: '', children: [...compare, ...from, forget]}]
+    if (where === 'removed') return [{label: 'The rule you approved is gone', icon: 'warning', children: [...compare, ...from, forget], open: true, detail: ''}]
     if (!current) return []
     if (where === 'approved') return [{label: 'Matches the rule you approved', icon: 'pass', detail: current.title, children: [...current.rows, forget]}]
     const changed = where === 'changed'
     return [{label: changed ? 'The rule you approved has changed' : 'Review the rule', icon: changed ? 'warning' : 'checklist', detail: current.title, open: true,
-      children: [...current.rows, ...compare,
+      children: [...current.rows, ...compare, ...from,
         {label: changed ? 'Approve the new rule' : 'Approve this rule', icon: 'thumbsup', detail: 'Report later changes', run: 'approveRule'}, ...(changed ? [forget] : [])]}]
   }
 
@@ -367,7 +371,7 @@ export async function install<L extends FunctionList, R, F extends Found>(contex
     await approvals.forget(now.file, now.id)
     if (now === state && isDone(now)) show(now)
   })
-  // Writes the approvals of the functions in this file for a build to check. Nothing here ever reads them back.
+  // Writes the approvals of the functions in this file for a build to check.
   register('exportApprovals', async (target?: vscode.Uri) => {
     const now = state
     if (!now?.result) return
@@ -385,6 +389,50 @@ export async function install<L extends FunctionList, R, F extends Found>(contex
     await fs.writeFile(target.fsPath, exported(id, before, file, all))
     window.setStatusBarMessage(name + ' · Exported the approved rules', 3000)
     return target
+  })
+  // Takes approved rules of this file's functions from an exported file. That happens only when a person asks, and each rule is compared
+  // with the code as it is. One that is the same is shown as the tool reads it now, and counts once the person says yes to it.
+  // One that isn't is marked: it shows as changed or gone, and can't count as approved. A rule of a function that this check said nothing
+  // about is named as not verified yet, so that nobody takes the import for whole.
+  // `yes` names the rules to approve without asking, and counts only in a test of the extension. In the extension that people have, the
+  // person chooses them, whoever calls this. Otherwise a project could call it, and approve its own rules.
+  register('importApprovals', async (source?: vscode.Uri, yes?: string[]) => {
+    const now = state
+    if (!now || !isDone(now)) return void window.showInformationMessage('Verify the file first. Each approved rule is compared with the code as it is.')
+    if (context.extensionMode !== vscode.ExtensionMode.Test) yes = undefined
+    const root = workspace.getWorkspaceFolder(vscode.Uri.file(now.file))?.uri || vscode.Uri.file(path.dirname(now.file))
+    source ||= (await window.showOpenDialog({title: name + ' · Import approved rules', filters: {JSON: ['json']},
+      defaultUri: vscode.Uri.joinPath(root, id + '-approvals.json')}))?.[0]
+    if (!source || now !== state) return
+    const file = path.relative(path.dirname(source.fsPath), now.file).split(path.sep).join('/')
+    const from = imported(id, await fs.readFile(source.fsPath, 'utf8'), file)
+    const has = (key: string) => Object.hasOwn(now.result.functions, key), listed = new Set(now.items.map(item => item.id))
+    // Every rule that the file has for this source: first those of the functions in the result, in its order, and then the others.
+    // Of the others, a function that the source no longer has is gone, and one that it has wasn't verified.
+    const names = [...Object.keys(now.result.functions).filter(key => Object.hasOwn(from, key)), ...Object.keys(from).filter(key => !has(key))]
+    const all = names.map(key => {
+      const current = has(key) ? adapter.rule?.(now.result, key) : undefined
+      return {key, current, how: met(current, from[key], approvals.get(now.file, key), has(key) || !listed.has(key))}
+    })
+    const same = all.filter(each => each.how === 'same')
+    yes ||= !same.length ? [] : (await window.showQuickPick(same.map(({key, current}) => ({label: key, detail: current!.title})), {canPickMany: true,
+      title: name + ' · The code has the same rule as ' + path.basename(source.fsPath), placeHolder: 'Choose the rules that you approve'}))?.map(item => item.label)
+    if (!yes || now !== state) return
+    for (const {key, current, how} of all) {
+      if (how === 'same' && yes.includes(key)) await approvals.approve(now.file, key, current!, now.snapshot)
+      if (how === 'changed' || how === 'gone') await approvals.mark(now.file, key, from[key])
+    }
+    if (now === state) now.whole ? showFile(now, false) : show(now, false)
+    const of = (how: Met) => all.filter(each => each.how === how).map(each => each.key)
+    const taken = {approved: of('same').filter(key => yes!.includes(key)), changed: of('changed'), gone: of('gone'), kept: of('kept'), uncompared: of('uncompared'),
+      unverified: of('unverified')}
+    const said = [taken.approved.length + ' approved', ...([['changed', 'changed since'], ['gone', 'gone'], ['kept', 'kept as approved here'],
+      ['uncompared', 'not compared'], ['unverified', 'not verified yet']] as const).filter(([part]) => taken[part].length)
+      .map(([part, words]) => taken[part].length + ' ' + words + ': ' + taken[part].join(', '))]
+    const message = name + ' · ' + (all.length ? said.join(' · ') : path.basename(source.fsPath) + ' has no rule for ' + path.basename(now.file))
+    if (taken.changed.length || taken.gone.length || taken.unverified.length) window.showWarningMessage(message)
+    else window.setStatusBarMessage(message, 5000)
+    return taken
   })
   register('compareRule', async (file: string) => {
     const now = state, saved = approved()

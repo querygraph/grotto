@@ -3,7 +3,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import {Approvals, changes, exported, standing} from '../approvals.ts'
+import {Approvals, changes, exported, imported, met, standing} from '../approvals.ts'
 import {manifest, settingKeys, settingsOf} from '../manifest.ts'
 import {run} from '../process.ts'
 import * as snapshots from '../snapshots.ts'
@@ -107,6 +107,40 @@ test('exported approvals are the same on every machine', () => {
   assert.deepEqual(next.rules.map((r: any) => r.file + ' ' + r.function), ['b.t f', 'src/a.t g'])
   for (const file of ['/x/a.t', 'C:/a.t', '../a.t', 'a\\b.t']) assert.throws(() => exported('t', undefined, file, {}), /folder that holds/)
   assert.throws(() => exported('u', first, 'a.t', {}), /something else/)
+})
+
+test('an exported file approves nothing by itself, and nothing that the code doesn\'t have', () => {
+  const file = exported('t', undefined, 'src/a.t', {f: {digest: 'p', contract: {rules: ['r']}}, g: {digest: 'q'}})
+  assert.deepEqual(imported('t', file, 'src/a.t'), {f: {digest: 'p', contract: {rules: ['r']}}, g: {digest: 'q'}})
+  assert.deepEqual(imported('t', file, 'b.t'), {})
+  assert.throws(() => imported('u', file, 'src/a.t'), /something else/)
+  assert.throws(() => imported('t', file.replace('"digest": "q"', '"digest": 7'), 'src/a.t'), /something else/)
+  assert.throws(() => imported('t', file.replace('"function": "g"', '"function": "f"'), 'src/a.t'), /something else/)
+  assert.throws(() => imported('t', file, '../a.t'), /folder that holds/)
+  // Only a rule that the code still has can be approved, and that takes a person. What was approved here stays.
+  assert.deepEqual([met({digest: 'p'}, {digest: 'p'}), met({digest: 'x'}, {digest: 'p'}), met(undefined, {digest: 'p'}), met(null, {digest: 'p'})],
+    ['same', 'changed', 'gone', 'uncompared'])
+  assert.equal(met({digest: 'p'}, {digest: 'p'}, {}), 'kept')
+  // Nothing is known of a function that the check said nothing about, unless its rule was approved here.
+  assert.deepEqual([met(undefined, {digest: 'p'}, undefined, false), met(undefined, {digest: 'p'}, {elsewhere: true}, false), met(undefined, {digest: 'p'}, {}, false)],
+    ['unverified', 'unverified', 'kept'])
+  // One that the code doesn't have is marked. A mark never counts as approved, also if the code gets that rule again.
+  const kept = new Map<string, Approval | undefined>()
+  const approvals = new Approvals({get: k => kept.get(k), update: (k, v) => kept.set(k, v)}, 't')
+  approvals.mark('/x/src/a.t', 'f', {digest: 'p', contract: {rules: ['r']}})
+  const mark = approvals.get('/x/src/a.t', 'f')!
+  assert.deepEqual(mark, {digest: 'p', contract: {rules: ['r']}, sources: {}, elsewhere: true})
+  assert.deepEqual([standing({digest: 'x'}, mark), standing({digest: 'p'}, mark), standing(undefined, mark), standing(null, mark)],
+    ['changed', 'changed', 'removed', 'unknown'])
+  // A person can still say yes to it, when the file is taken in again.
+  assert.equal(met({digest: 'p'}, {digest: 'p'}, mark), 'same')
+  // It cannot manufacture local approval, nor can it overwrite a review in the destination.
+  assert.deepEqual(JSON.parse(exported('t', undefined, 'src/a.t', {f: mark})).rules, [])
+  const earlier = exported('t', undefined, 'src/a.t', {f: {digest: 'kept'}, other: {digest: 'other'}})
+  assert.equal(exported('t', earlier, 'src/a.t', {f: mark}), earlier)
+  approvals.approve('/x/src/a.t', 'f', {digest: 'new', contract: {}}, {files: {}})
+  assert.deepEqual(imported('t', exported('t', earlier, 'src/a.t', {f: approvals.get('/x/src/a.t', 'f')}), 'src/a.t'),
+    {f: {digest: 'new', contract: {}}, other: {digest: 'other'}})
 })
 
 test('an unknown verdict is refused', () => {

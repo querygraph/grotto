@@ -26,6 +26,13 @@
       "offers": ["verifyFile", "checkSetup", "openExample"],
       "commands": [{"command": "tin.drop", "title": "Drop", "category": "Tin"}],
       "settings": {"tin.loud": {"type": "boolean", "default": false}}
+    },
+    {
+      "id": "out",
+      "name": "Out",
+      "extension": ".out",
+      "offers": ["checkSetup"],
+      "commands": [{"command": "out.drop", "title": "Drop", "category": "Out"}]
     }
   ]
 }
