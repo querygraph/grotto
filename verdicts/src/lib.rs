@@ -1,5 +1,6 @@
 //! `verdicts-1`: the form in which a tool tells other programs what it found about each function. rat, Rox and Box share
-//! this, so that none of them reads or writes it in a way of its own.
+//! this, so that none of them reads or writes it in a way of its own. `approved` does the same for the rules that a person
+//! approved.
 //!
 //! COMMON.md describes the form, and `editors/core/test/cases/verdicts-1.json` has what a reader accepts and refuses. A report
 //! that contradicts itself is refused whole, since nothing in it can be trusted then. What is written has its parts in one
@@ -8,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
+pub mod approved;
 pub mod rox_check;
 
 pub const FORMAT: &str = "verdicts-1";
