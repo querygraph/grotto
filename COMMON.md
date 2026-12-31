@@ -91,7 +91,7 @@ Both tools give their verdicts to other programs as `verdicts-1`:
 
 ## Approvals that travel
 
-An approval in the editor is private, and is the only one that the editor trusts. On request, the editor exports the approvals of a file to `rox-approvals.json` or `vox-approvals.json`, for the project to commit. A person reviews that file like any other change, and a build holds the code to it, as with `rox check --approved FILE`.
+An approval in the editor is private, and is the only one that the editor trusts. Before it records one, the editor shows the rule in a question and waits for the person's answer. A command from another extension or from the project gets that same question, and can't answer it. On request, the editor exports the approvals of a file to `rox-approvals.json` or `vox-approvals.json`, for the project to commit. A person reviews that file like any other change, and a build holds the code to it, as with `rox check --approved FILE`.
 
 The format is `approved-rules-1`, for both tools:
 
